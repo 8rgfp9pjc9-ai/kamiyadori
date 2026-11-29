@@ -81,6 +81,20 @@
   .back a:hover{background:rgba(201,163,90,.08)}
   footer{text-align:center;padding:40px 20px;border-top:1px solid var(--line);font-size:12px;color:var(--brass-dim);letter-spacing:.2em}
 </style>
+<style>
+/* 明るいテーマ（和紙・金箔） */
+:root{--ink:#efe6d2;--ink2:#f7f0e2;--paper:#231c16;--paper-dim:#4f4438;--brass:#8a6220;--brass-dim:#9d7c48;--shu:#b4271c;--line:rgba(130,96,44,.32)}
+body{background:#efe6d2 url(theme/paper.jpg) center/cover fixed}
+@supports (-webkit-touch-callout:none){body{background-attachment:scroll;background-size:100% auto;background-repeat:repeat-y}}
+body::before{opacity:.05}
+nav{background:rgba(244,236,220,.88)!important;border-bottom-color:rgba(138,98,32,.18)!important}
+.col{background:rgba(255,252,244,.62)!important}
+.col.story{background:rgba(255,246,238,.7)!important;border-color:rgba(180,39,28,.35)!important}
+.col.story h3{color:#a8291f!important}
+.author{background:rgba(255,252,244,.55)!important;border-color:rgba(138,98,32,.5)!important}
+.ghost{opacity:.16;mix-blend-mode:multiply}
+.hero h1{color:var(--paper)}
+</style>
 </head>
 <body>
 <nav>

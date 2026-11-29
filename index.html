@@ -257,9 +257,19 @@
   .gallery figure:hover img{transform:scale(1.04)}
   .gallery figcaption{position:absolute;left:0;bottom:0;padding:3px 10px;font-size:12px;letter-spacing:.2em;color:var(--paper);background:rgba(10,10,16,.7);border-top:1px solid var(--line);border-right:1px solid var(--line)}
   @media (max-width:560px){.gallery{grid-template-columns:1fr;gap:6px}}
-  .notes-link{text-align:center;margin-top:28px}
-  .notes-link a{display:inline-block;white-space:nowrap;padding:10px 20px;border:1px solid var(--line);text-decoration:none;font-size:13px;letter-spacing:.12em;color:var(--brass);transition:background .3s}
-  .notes-link a:hover{background:rgba(201,163,90,.08)}
+  .notes-card{display:flex;align-items:center;gap:clamp(14px,3vw,26px);max-width:720px;margin:36px auto 0;padding:22px clamp(18px,4vw,30px);
+    text-decoration:none;color:inherit;border:1px solid var(--line);background:linear-gradient(100deg,rgba(184,52,42,.07),transparent 55%);
+    position:relative;transition:border-color .3s,transform .3s,background .3s}
+  .notes-card:hover{border-color:var(--brass);transform:translateY(-2px)}
+  .nc-mark{flex:none;width:54px;height:54px;border-radius:50%;background:var(--shu);color:#fff8ee;display:grid;place-items:center;
+    font-family:"Shippori Mincho B1",serif;font-weight:800;font-size:24px;box-shadow:0 0 0 3px rgba(184,52,42,.18)}
+  .nc-body{flex:1;display:flex;flex-direction:column;gap:2px}
+  .nc-en{font-size:10px;letter-spacing:.45em;color:var(--brass-dim)}
+  .nc-title{font-family:"Shippori Mincho B1",serif;font-weight:700;font-size:20px;letter-spacing:.25em;color:var(--brass)}
+  .nc-text{font-size:14px;letter-spacing:.04em;color:var(--paper-dim);line-height:1.8}
+  .nc-arrow{flex:none;font-size:22px;color:var(--brass);transition:transform .3s}
+  .notes-card:hover .nc-arrow{transform:translateX(4px)}
+  @media (max-width:480px){.nc-mark{width:44px;height:44px;font-size:20px}.nc-arrow{display:none}}
   .item p{font-size:15.5px;letter-spacing:.04em;color:var(--paper-dim);line-height:1.95;margin-top:10px;position:relative}
 
 
@@ -299,6 +309,40 @@
     *{animation:none!important;transition:none!important}
     .title,.tagline,.genre,.reveal{opacity:1;transform:none}
   }
+</style>
+<style>
+/* ===== 明るいテーマ（試作）：和紙・金箔・蒸気のもや・ギア、赤丸はトップだけ ===== */
+:root{--ink:#efe6d2;--ink2:#f7f0e2;--paper:#231c16;--paper-dim:#4f4438;--brass:#8a6220;--brass-dim:#9d7c48;--shu:#b4271c;--line:rgba(130,96,44,.32)}
+body{background:#efe6d2 url(theme/paper.jpg) center/cover fixed}
+@supports (-webkit-touch-callout:none){body{background-attachment:scroll;background-size:100% auto;background-repeat:repeat-y}}
+body::before{opacity:.05}
+nav{background:rgba(244,236,220,.88)!important;border-bottom-color:rgba(138,98,32,.18)!important}
+#totop{background:rgba(244,236,220,.9)!important}
+/* 背景のギアは和紙ににじんだ色に */
+.bg-gear{color:#a8977c;opacity:.38!important;mix-blend-mode:multiply}
+.pipe{color:#a8977c;opacity:.7}
+/* トップ：見本画像をそのまま。赤丸はここだけ */
+.hero{background:url(theme/hero_light.jpg) center/cover no-repeat!important}
+.hero .gear{color:#a8977c;opacity:.34!important;mix-blend-mode:multiply}
+.hero .gear.g3{opacity:.26!important;right:auto;left:8%}
+/* 赤丸と重ならないよう、大きい歯車は左上と右下へ */
+.hero .gear.g1{right:auto;left:-20%;top:-14%}
+.hero .gear.g2{left:auto;right:-14%}
+@media (max-width:760px){.hero{background-position:80% 0!important;background-size:auto 100%!important}}
+.hero .seal{opacity:.07}
+.title{text-shadow:0 2px 24px rgba(255,250,235,.9)}
+.title .no{color:var(--brass)}
+.genre{color:var(--brass)!important}
+/* カード類は少し白く浮かせる */
+.item,.card,.kw,.game-card,.pv-item{background:rgba(255,252,244,.62)!important;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.item .mark{opacity:.12}
+.frame{background:rgba(255,252,244,.5)}
+.notes-card{background:linear-gradient(100deg,rgba(180,39,28,.08),rgba(255,252,244,.6) 55%)!important}
+.btn,.gc-btn{color:#fffaf0!important}
+.gallery figcaption{background:rgba(250,244,230,.85);color:var(--paper)}
+/* 見出しの金を少し華やかに */
+.head h2{color:var(--paper)}
+.head .en{color:var(--brass)}
 </style>
 </head>
 <body>
@@ -500,7 +544,15 @@
         <p>古の時代、大和朝廷にすら従わなかった者たちの怨念が妖と化した大妖怪。八つの赤い眼をもつ虎のような面に、黒い剛毛の蜘蛛の体をしている。かつて安倍晴明に地の底へ封じられたが、千年の時を経て何者かに封印を解かれ、晴明の血を引く御影家へ牙を剥く。</p>
       </article>
     </div>
-      <p class="notes-link reveal"><a href="notes.html">伝承と物語の違い ― 創作ノートへ →</a></p>
+      <a class="notes-card reveal" href="notes.html">
+      <span class="nc-mark">筆</span>
+      <span class="nc-body">
+        <span class="nc-en">CREATIVE NOTES</span>
+        <span class="nc-title">創作ノート</span>
+        <span class="nc-text">伝承と、この物語での姿を読み比べられます。</span>
+      </span>
+      <span class="nc-arrow" aria-hidden="true">→</span>
+    </a>
   </section>
 
   <section id="play">
