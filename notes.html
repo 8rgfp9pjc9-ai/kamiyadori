@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>創作ノート ｜ 神宿りの傀儡</title>
+<meta name="description" content="『神宿りの傀儡』に登場する妖について、伝承と物語での設定を並べた創作ノート">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@500;700;800&family=Zen+Old+Mincho:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0d0f17; --ink2:#151a26; --paper:#ece3cf; --paper-dim:#b9ae96;
+    --brass:#c9a35a; --brass-dim:#8a6d36; --shu:#b8342a; --line:rgba(201,163,90,.28);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--ink);color:var(--paper);font-family:"Zen Old Mincho",serif;line-height:2;letter-spacing:.06em;-webkit-font-smoothing:antialiased}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.07;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+  a{color:inherit}
+  nav,main,footer{position:relative;z-index:1}
+  nav{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:14px 20px;
+    font-family:"Shippori Mincho B1",serif;font-size:13px;letter-spacing:.2em;background:rgba(13,15,23,.88);
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border-bottom:1px solid rgba(201,163,90,.12)}
+  nav a{text-decoration:none;color:var(--paper-dim)}
+  nav a:hover{color:var(--brass)}
+  nav .toc{display:flex;gap:clamp(12px,3vw,28px)}
+
+  .hero{text-align:center;padding:clamp(64px,10vw,110px) 20px clamp(28px,5vw,48px)}
+  .hero .en{display:block;font-size:11px;letter-spacing:.5em;color:var(--brass-dim);margin-bottom:8px}
+  .hero h1{font-family:"Shippori Mincho B1",serif;font-weight:700;font-size:clamp(28px,6vw,42px);letter-spacing:.3em;color:var(--paper)}
+  .hero p{max-width:620px;margin:22px auto 0;font-size:14px;color:var(--paper-dim);line-height:2.1;text-align:left}
+
+  main{max-width:880px;margin:0 auto;padding:0 20px 60px}
+  .entry{border-top:1px solid var(--line);padding:clamp(40px,7vw,64px) 0}
+  .entry-head{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:26px}
+  .entry-head .kanji{font-family:"Shippori Mincho B1",serif;font-weight:800;font-size:clamp(34px,7vw,48px);color:var(--shu);line-height:1}
+  .entry-head h2{font-family:"Shippori Mincho B1",serif;font-size:clamp(24px,5vw,32px);letter-spacing:.25em;color:var(--brass)}
+  .entry-head .ruby{font-size:12px;letter-spacing:.4em;color:var(--brass-dim)}
+
+  .compare{display:grid;gap:16px}
+  @media (min-width:760px){.compare{grid-template-columns:1fr 1fr;gap:20px}}
+  .col{border:1px solid var(--line);padding:22px 22px 18px;background:rgba(255,255,255,.015)}
+  .col h3{font-family:"Shippori Mincho B1",serif;font-size:15px;letter-spacing:.3em;margin-bottom:10px;display:flex;align-items:center;gap:10px}
+  .col h3::before{content:"";width:18px;height:1px;background:currentColor}
+  .col.lore h3{color:var(--paper-dim)}
+  .col.story{border-color:rgba(184,52,42,.45);background:rgba(184,52,42,.05)}
+  .col.story h3{color:#e07a6e}
+  /* ビジュアルが決まっている妖は、文章の後ろに半透明のイラスト */
+  .col.story{position:relative;overflow:hidden}
+  .col.story>*:not(.ghost){position:relative;z-index:1}
+  .ghost{position:absolute;z-index:0;pointer-events:none;right:-8%;bottom:-4%;height:100%;width:auto;opacity:.2;
+    -webkit-mask-image:linear-gradient(to left,#000 35%,transparent 92%);mask-image:linear-gradient(to left,#000 35%,transparent 92%)}
+  .ghost.tsubaki{right:-14%;bottom:-2%;height:96%;opacity:.18}
+  @media (max-width:759px){.ghost{height:88%;opacity:.15}}
+  .col p,.col li{font-size:14px;color:var(--paper-dim);line-height:1.95}
+  .col p+p{margin-top:10px}
+  .col ul{list-style:none;margin-top:6px}
+  .col li{padding-left:1.1em;position:relative;margin-top:6px}
+  .col li::before{content:"・";position:absolute;left:0;color:var(--brass-dim)}
+  .col em{font-style:normal;color:var(--paper)}
+
+  .diff{margin-top:20px;padding:18px 22px;border-left:2px solid var(--brass)}
+  .diff h3{font-family:"Shippori Mincho B1",serif;font-size:14px;letter-spacing:.3em;color:var(--brass);margin-bottom:6px}
+  .diff li{font-size:14px;color:var(--paper);line-height:1.95;list-style:none;padding-left:1.1em;position:relative;margin-top:4px}
+  .diff li::before{content:"◆";position:absolute;left:0;font-size:9px;top:.55em;color:var(--brass-dim)}
+
+  .author{margin-top:20px;padding:18px 22px;border:1px dashed rgba(201,163,90,.55);background:rgba(201,163,90,.04)}
+  .author h3{font-family:"Shippori Mincho B1",serif;font-size:14px;letter-spacing:.3em;color:var(--brass);margin-bottom:6px}
+  .author p{font-size:14px;color:var(--paper-dim);line-height:1.95}
+  .author .todo{color:#e0b060}
+  .author p+p{margin-top:8px}
+  .author .sign{text-align:right;color:var(--brass-dim);font-size:13px;letter-spacing:.2em}
+
+  .refs{margin-top:16px;font-size:12px;color:var(--brass-dim);line-height:1.9}
+  .refs b{font-weight:400;letter-spacing:.3em;margin-right:8px}
+
+  .back{text-align:center;margin-top:20px}
+  .back a{display:inline-block;padding:10px 28px;border:1px solid var(--line);text-decoration:none;font-size:13px;letter-spacing:.3em;color:var(--brass)}
+  .back a:hover{background:rgba(201,163,90,.08)}
+  footer{text-align:center;padding:40px 20px;border-top:1px solid var(--line);font-size:12px;color:var(--brass-dim);letter-spacing:.2em}
+</style>
+</head>
+<body>
+<nav>
+  <a href="index.html">← 公式サイトへ</a>
+  <span class="toc"><a href="#tsuchigumo">土蜘蛛</a><a href="#tsukumogami">付喪神</a></span>
+</nav>
+
+<header class="hero">
+  <span class="en">CREATIVE NOTES</span>
+  <h1>創作ノート</h1>
+  <p>『神宿りの傀儡』に登場する妖の多くは、古くから伝わる伝承をもとにしています。ここでは、もとの伝承でどう語られてきたかと、この物語でどう設定したかを並べて紹介します。物語の中の設定には、伝承と違うところもあります。読み比べて楽しんでいただけたらうれしいです。</p>
+</header>
+
+<main>
+  <!-- ===== 土蜘蛛 ===== -->
+  <article class="entry" id="tsuchigumo">
+    <div class="entry-head"><span class="kanji">蜘</span><h2>土蜘蛛</h2><span class="ruby">つちぐも</span></div>
+    <div class="compare">
+      <section class="col lore">
+        <h3>伝承では</h3>
+        <p><em>もとは人々を指す呼び名でした。</em>『古事記』『日本書紀』や各地の『風土記』では、朝廷に従わない土地の人々を、さげすんで「土蜘蛛」と呼んでいます。『日本書紀』の景行天皇の巻には、豊後国の岩屋に住み、天皇の命に従わなかった「青」「白」といった土蜘蛛が登場します。</p>
+        <p>奈良・葛城の一言主神社には、神武天皇が捕らえた土蜘蛛の怨みがよみがえらないよう、頭・胴・足を分けて埋めたという言い伝えが残っています。</p>
+        <p><em>中世になると、巨大な蜘蛛の妖怪として描かれるようになります。</em>14世紀の絵巻『土蜘蛛草紙』では、源頼光と渡辺綱が、京の神楽岡の古い家に棲む巨大な土蜘蛛を退治します。『平家物語』では、病に伏した頼光を法師の姿で襲い、名刀「膝丸」で斬られて逃げる話が語られ、のちに能の「土蜘蛛」にもなりました。</p>
+      </section>
+      <section class="col story">
+        <img class="ghost" src="notes/tsuchigumo.webp" alt="" aria-hidden="true">
+        <h3>この物語では</h3>
+        <ul>
+          <li>古の時代、大和朝廷に従わなかった者たちが蔑まれ、虐げられ、討たれた末に怨霊となった大妖怪。御影一族には、そう口伝されている。</li>
+          <li>幾度も都を恐怖に陥れ、ついに<em>安倍晴明によって地の底へ封じられた</em>。</li>
+          <li>姿は、<em>八つの赤い眼をもつ虎のような面</em>に、黒い剛毛の蜘蛛の体。白い妖糸を吐き、草木を溶かす瘴気を放つ。</li>
+          <li>千年の時を経て、何者かに封印を解かれる。晴明の血の匂いを忘れず、その血を引く御影家へ牙を剥く。</li>
+          <li>灯真は、晴明が土蜘蛛を縫い止めた縛の術の写しで縛り上げ、破魔の剣の焔で滅した。</li>
+        </ul>
+      </section>
+    </div>
+    <div class="diff">
+      <h3>ここが違う</h3>
+      <ul>
+        <li>伝承で土蜘蛛を退治するのは源頼光。この物語では、陰陽師の安倍晴明が封じたことになっている。</li>
+        <li>「朝廷に従わなかった人々」という古い意味を、妖になった理由（怨念）として残している。</li>
+        <li>舞台は封印から千年後の、蒸気と歯車の大正の帝都。</li>
+      </ul>
+    </div>
+    <div class="author">
+      <h3>作者のひとこと</h3>
+      <p>妖怪好きの方は、「土蜘蛛ほどの妖を、物語の序盤で出してしまうの？」と思われたかもしれません。</p>
+      <p>けれど、第一部、第二部と、主人公の御影灯真が数々の怪異に関わるたびに、その影がちらつきます。いわば、この物語の背骨です。その役目に耐えうる大妖怪はなんだ！？　と探した結果、土蜘蛛しかいませんでした。</p>
+      <p class="sign">— 竜田揚げ</p>
+    </div>
+    <p class="refs"><b>参考</b>『日本書紀』景行紀／『古事記』／『豊後国風土記』／『土蜘蛛草紙』（東京国立博物館蔵）／『平家物語』剣巻／能「土蜘蛛」</p>
+  </article>
+
+  <!-- ===== 付喪神 ===== -->
+  <article class="entry" id="tsukumogami">
+    <div class="entry-head"><span class="kanji">簪</span><h2>付喪神</h2><span class="ruby">つくもがみ</span></div>
+    <div class="compare">
+      <section class="col lore">
+        <h3>伝承では</h3>
+        <p><em>長い年月を経た道具に宿る霊</em>のこと。室町時代の御伽草子『付喪神記』は、「『陰陽雑記』によれば、器物は百年を経ると魂を得て、人の心をたぶらかす」という一文から始まります。年の暮れの煤払いで古道具を捨てるのは、付喪神の災いを避けるためだ、とも書かれています。</p>
+        <p>物語の中では、煤払いで捨てられた古道具たちが、長年仕えたのに報われないことを恨んで妖怪になり、人に仕返しをします。けれど最後には改心して出家し、仏道修行の末に成仏します。</p>
+        <p>名前は、長い年月を表す「九十九（つくも）」に通じるといわれます。作品によって神として扱われたり、妖怪として扱われたりと、姿はさまざまです。</p>
+      </section>
+      <section class="col story">
+        <img class="ghost tsubaki" src="notes/tsubaki.webp" alt="" aria-hidden="true">
+        <h3>この物語では</h3>
+        <ul>
+          <li>長い年月を経て物に宿る、精霊のような存在。</li>
+          <li><em>宿った物が置かれている場所から、動くことができない</em>。</li>
+          <li>灯真は、付喪神の魂を自律人形（オートマタ）に移すことができる。人形の胸の奥、心臓の位置に、魂を繋ぎ留める器「魂玉」を納める。魂玉は緋緋色金（ひひいろがね）から作られる。</li>
+          <li>人形に宿れば、自分の足で歩き、話し、戦うことができる。</li>
+          <li><em>椿</em>は、御影家に代々伝わる簪の付喪神。御影の宝物庫と繋がる回路を持ち、灯真の求めに応じて宝具を呼び寄せる。</li>
+          <li><em>福丸</em>は、茶釜の付喪神。幻術を使う。自分を磨いて話しかけてくれた主人・宗介を、土蜘蛛に喰われている。</li>
+        </ul>
+      </section>
+    </div>
+    <div class="diff">
+      <h3>ここが違う</h3>
+      <ul>
+        <li>伝承の付喪神は、捨てられた恨みから人に害をなす。この物語の付喪神は、持ち主を慕い、守ろうとする存在として描かれる。</li>
+        <li>「置かれた場所から動けない」という制約を加え、灯真の人形が付喪神の新しい体になる、という物語の柱にしている。</li>
+      </ul>
+    </div>
+    <div class="author">
+      <h3>作者のひとこと</h3>
+      <p>最初に、陰陽師と自律人形が出てくることを決めました。その自律人形が物語にどう関わるかを考えたとき、「心が芽生える」だとSF寄りになってしまう。そこで「心が宿る」→「神が宿る」→「付喪神が宿る」と変化していきました。</p>
+      <p>簪は、古くは女性の覚悟や愛の誓いを象徴するものでした。灯真の傍にいる椿も、そんな芯のある女性として書けたら良いなと思っています。</p>
+      <p class="sign">— 竜田揚げ</p>
+    </div>
+    <p class="refs"><b>参考</b>『付喪神記』（御伽草子・室町時代）／小松和彦「器物の妖怪──付喪神をめぐって」（『憑霊信仰論』）</p>
+  </article>
+
+  <p class="back"><a href="index.html#ayakashi">妖と神の紹介にもどる</a></p>
+</main>
+
+<footer>© 竜田揚げ ／ 神宿りの傀儡</footer>
+</body>
+</html>
