@@ -1810,8 +1810,9 @@ function gN(a){ return GASHA.anims[a]; }
 function guardedOf(){
   const a = B.anim, half = B.f >= gN(a) / 2;
   if (a === 'idle_h' || a === 'hit_h') return 'head';
-  if (a === 'c2h') return half ? 'head' : 'chest';
-  if (a === 'h2c') return half ? 'chest' : 'head';
+  // 手を持ちかえている途中は、どちらも守れていない（狙い目）
+  if (a === 'c2h') return B.f < gN(a) * .2 ? 'chest' : B.f > gN(a) * .85 ? 'head' : 'none';
+  if (a === 'h2c') return B.f < gN(a) * .2 ? 'head' : B.f > gN(a) * .85 ? 'chest' : 'none';
   return 'chest';
 }
 function gTarget(k){ const p = GASHA.targets[B.anim][Math.min(B.f, gN(B.anim) - 1)][k]; return {x: p[0] + GASHA_OX(), y: Math.min(p[1] + GASHA_OY(), 12 * TS - 9)}; }   // 地面より下には行かない
@@ -1819,9 +1820,13 @@ function gCrown(){ const p = GASHA.crown[B.anim][Math.min(B.f, gN(B.anim) - 1)];
 function gasNext(){
   const a = B.anim, high = P.y < 9 * TS - 10, r = Math.random();
   let n;
-  if (a === 'c2h' || a === 'idle_h' || a === 'hit_h') n = a === 'c2h' ? 'idle_h' : (!high && r < .55 ? 'h2c' : (r < .25 ? 'h2c' : 'idle_h'));
-  else if (high && r < .5) n = 'c2h';
-  else n = r < .32 ? 'slam' : r < .52 ? 'bite' : r < .7 ? 'c2h' : 'idle_c';
+  // 守りはこまめに持ちかえる（同じ構えは長くても2回まで）
+  B.same = (B.same || 0);
+  if (a === 'c2h') n = 'idle_h';
+  else if (a === 'idle_h' || a === 'hit_h') n = (B.same >= 1 || r < .6) ? 'h2c' : 'idle_h';
+  else if (high && r < .45) n = 'c2h';
+  else n = r < .28 ? 'slam' : r < .46 ? 'bite' : (B.same >= 1 || r < .8) ? 'c2h' : 'idle_c';
+  B.same = (n === a) ? B.same + 1 : 0;
   if (a === 'h2c') n = 'idle_c';
   B.anim = n; B.f = 0; B.sub = 0;
 }
