@@ -1870,7 +1870,10 @@ function updateBonus(){
         B.hp[k] -= s.big ? 3 : 1; B.flashT[k] = 10; Sound.hit(); burst(t.x, t.y, 6, ['#ffffff', '#c8342a']);
         if (B.hp[k] <= 0){
           B.broken[k] = true; score += 1000; Sound.kill(); shake = 6;
-          burst(t.x, t.y, 16, ['#ffffff', '#c8342a', '#f2e6c4']); popText(t.x - 16, t.y - 14, '命中！');
+          burst(t.x, t.y, 16, ['#ffffff', '#c8342a', '#f2e6c4']); popText(t.x - 30, t.y - 14, '命中！ 札×5');
+          // 札5枚：次に遊ぶ巻へ持っていける（最大15枚）
+          SAVE.carry = Math.min(CARRY_MAX, (SAVE.carry || 0) + 5); saveNow(); Sound.item();
+          for (let i = 0; i < 5; i++) parts.push({x: t.x, y: t.y, vx: (i - 2) * .8, vy: -2.5 - i % 2, life: 40, col: i % 2 ? '#f2e6c4' : '#c8342a', g: .08, size: 3});
           if (B.anim !== 'slam' || B.f > 60){ B.anim = guard === 'head' ? 'hit_h' : 'hit_c'; B.f = 0; B.sub = 0; }
         }
       }
@@ -2280,12 +2283,13 @@ const TALK3 = {
     ['福丸', 'ひえぇ！でっかい骸骨じゃ！', 'fk_surp'],
     ['灯真', '額、胸、右手。体に付けた三つの的を、それぞれ三回ずつ撃ち抜いてみろ。制限時間は六十秒だ。'],
     ['灯真', '左手で守られてる的は弾かれるぞ。それと、俺も上から容赦なく術を撃つ。湯で消してみせろ。'],
+    ['灯真', '的をひとつ壊すごとに、札を五枚やる。次の稽古に持っていけ。'],
     ['福丸', 'よ、よぉし……！おらに任せとけ！', 'fk_leave'],
   ],
   ending: [
     ['灯真', 'そこまで！三つとも当てたな。'],
     ['福丸', 'かかか！おらの湯鉄砲にかかればこんなもんじゃ！', 'fk_happy'],
-    ['灯真', '調子に乗るな。……でも、よくやった。'],
+    ['灯真', '調子に乗るな。……でも、よくやった。札は次の稽古で使え。'],
   ],
   fail: [
     ['灯真', 'そこまで！時間切れだ。'],
@@ -2313,7 +2317,8 @@ const STAGES = [
 const STG = () => STAGES[stageNo - 1];
 const STAGE_BGM = () => STG().bgm;
 // セーブ：クリアした巻と、いちばん良い評価（この端末のブラウザに保存）
-const SAVE = (() => { try { const d = JSON.parse(localStorage.getItem('fukumaru_save') || '{}'); return {cleared: d.cleared || [], best: d.best || {}}; } catch(e){ return {cleared: [], best: {}}; } })();
+const SAVE = (() => { try { const d = JSON.parse(localStorage.getItem('fukumaru_save') || '{}'); return {cleared: d.cleared || [], best: d.best || {}, carry: d.carry || 0}; } catch(e){ return {cleared: [], best: {}, carry: 0}; } })();
+const CARRY_MAX = 15;   // 番外で手に入れて、次の巻へ持っていける札（最大15枚）
 function saveNow(){ try { localStorage.setItem('fukumaru_save', JSON.stringify(SAVE)); } catch(e){} }
 const stageOpen = n => n === 1 || n === 3 || SAVE.cleared.includes(n - 1);   // 番外は試作中なのでいつでも遊べる
 const RANKS = ['見習い', '一人前', '師範代', '免許皆伝'];
@@ -2321,6 +2326,7 @@ function rankOf(){ const sec = Math.floor(timer / 60); return fudaGot === fudaTo
 function stageCleared(){
   newlyOpened = !SAVE.cleared.includes(stageNo) && stageNo < STAGES.length;
   if (!SAVE.cleared.includes(stageNo)) SAVE.cleared.push(stageNo);
+  if (stageNo !== 3) SAVE.carry = 0;
   const r = rankOf(), prev = SAVE.best[stageNo];
   if (!prev || RANKS.indexOf(r) > RANKS.indexOf(prev)) SAVE.best[stageNo] = r;
   saveNow();
@@ -2344,6 +2350,7 @@ function startGame(fromBoss){
   } else P = newPlayer(2 * TS, 10 * TS);
   camX = Math.max(0, P.x - 150);
   if (stageNo === 3){ startBonus(); P = newPlayer(1 * TS, 10 * TS); camX = 0; }
+  else if (!fromBoss && SAVE.carry > 0){ fudaStock = SAVE.carry; popText(P.x - 20, P.y - 30, '札 ×' + SAVE.carry + ' を持ってきた！'); }
 }
 function groundTopAt(px){ const tx = Math.floor(px / TS); for (let y = 0; y < ROWS; y++) if (isSolid(tileAt(tx, y))) return y * TS; return 12 * TS; }
 function spawnEnemy(s){
@@ -2997,9 +3004,9 @@ function wrapJa(text, maxChars){
 function drawHUD(){
   for (let i = 0; i < 3; i++) drawSprite(IMG[i < P.hp ? 'tama' : 'tama_empty'], 10 + i * 16, 10);
   drawSprite(IMG.fuda, 70, 7);
-  const canBig = fudaStock >= BIG_COST;
+  const canBig = fudaStock >= BIG_COST && stageNo !== 3;
   if (canBig && (frame >> 4) % 2){ ctx.fillStyle = 'rgba(255,214,106,.35)'; ctx.fillRect(67, 5, 16, 24); }
-  drawText('×' + fudaStock, 85, 8, canBig ? '#ffd36a' : '#f2e6c4');
+  drawText('×' + (stageNo === 3 && B ? SAVE.carry : fudaStock), 85, 8, canBig ? '#ffd36a' : '#f2e6c4');
   if (canBig) drawText('大技OK', 112, 11, '#ffd36a', 11);
   drawText(String(score).padStart(6, '0'), 372, 8, '#ffd36a', 16, 'right');
   if (stageNo === 3 && B) drawBonusHUD();
