@@ -1804,7 +1804,7 @@ function buildLevel3(){
   plank(0, 2, 9); plank(3, 5, 6);
 }
 function startBonus(){
-  B = {anim: 'idle_c', f: 0, sub: 0, broken: {}, left: BONUS_TIME, clearT: 0,
+  B = {anim: 'idle_c', f: 0, sub: 0, broken: {}, fuda: 0, left: BONUS_TIME, clearT: 0,
        toma: {name: 'blink', ms: 0, wait: 90, fired: false, volley: 0}, hp: {head: TARGET_HP, chest: TARGET_HP, hand: TARGET_HP}, flashT: {}, fire: [], waves: [], clang: 0};
 }
 function gN(a){ return GASHA.anims[a]; }
@@ -1871,8 +1871,8 @@ function updateBonus(){
         if (B.hp[k] <= 0){
           B.broken[k] = true; score += 1000; Sound.kill(); shake = 6;
           burst(t.x, t.y, 16, ['#ffffff', '#c8342a', '#f2e6c4']); popText(t.x - 30, t.y - 14, '命中！ 札×5');
-          // 札5枚：次に遊ぶ巻へ持っていける（最大15枚）
-          SAVE.carry = Math.min(CARRY_MAX, (SAVE.carry || 0) + 5); saveNow(); Sound.item();
+          // 札5枚：この面が終わったときにまとめて渡す（やられたら0から）
+          B.fuda += 5; Sound.item();
           for (let i = 0; i < 5; i++) parts.push({x: t.x, y: t.y, vx: (i - 2) * .8, vy: -2.5 - i % 2, life: 40, col: i % 2 ? '#f2e6c4' : '#c8342a', g: .08, size: 3});
           if (B.anim !== 'slam' || B.f > 60){ B.anim = guard === 'head' ? 'hit_h' : 'hit_c'; B.f = 0; B.sub = 0; }
         }
@@ -1918,10 +1918,17 @@ function updateBonus(){
   // --- 時間・クリア ---
   const done = B.broken.head && B.broken.chest && B.broken.hand;
   if (done){
-    if (++B.clearT === 60){ Sound.stop(); Sound.clear(); B.fire = []; startTalk(T().ending, () => { scene = 'result'; resultT = 0; stageCleared(); }); }
+    if (++B.clearT === 60){ Sound.stop(); Sound.clear(); B.fire = []; giveBonusFuda(); startTalk(T().ending, () => { scene = 'result'; resultT = 0; stageCleared(); }); }
   } else if (--B.left <= 0){
-    B.left = 0; B.fire = []; Sound.stop(); startTalk(T().fail, () => gameOver());
+    B.left = 0; B.fire = []; Sound.stop();
+    const lines = T().fail.slice(); lines.cast = T().fail.cast; lines.pos = T().fail.pos;
+    if (B.fuda > 0) lines.splice(1, 0, ['灯真', '壊した的の分、札を' + B.fuda + '枚やる。次の稽古に持っていけ。']);
+    giveBonusFuda(); startTalk(lines, () => gameOver());
   }
+}
+// 番外が終わったときに札を渡す。持っていけるのは最大15枚（何度遊んでも増えすぎない）
+function giveBonusFuda(){
+  if (B.fuda > 0){ SAVE.carry = Math.min(CARRY_MAX, Math.max(SAVE.carry || 0, B.fuda)); saveNow(); }
 }
 function a_total(n){ return TOMA_ANIM[n].durationsMs.reduce((a, b) => a + b, 0); }
 function drawBG3(cx){
@@ -3007,7 +3014,7 @@ function drawHUD(){
   drawSprite(IMG.fuda, 70, 7);
   const canBig = fudaStock >= BIG_COST && stageNo !== 3;
   if (canBig && (frame >> 4) % 2){ ctx.fillStyle = 'rgba(255,214,106,.35)'; ctx.fillRect(67, 5, 16, 24); }
-  drawText('×' + (stageNo === 3 && B ? SAVE.carry : fudaStock), 85, 8, canBig ? '#ffd36a' : '#f2e6c4');
+  drawText('×' + (stageNo === 3 && B ? B.fuda : fudaStock), 85, 8, canBig ? '#ffd36a' : '#f2e6c4');
   if (canBig) drawText('大技OK', 112, 11, '#ffd36a', 11);
   drawText(String(score).padStart(6, '0'), 372, 8, '#ffd36a', 16, 'right');
   if (stageNo === 3 && B) drawBonusHUD();
