@@ -1786,7 +1786,10 @@ const GSIMG = {}, TIMG = {};
   for (const k in TOMA_ANIM){ const im = new Image(); im.src = 'bonus/toma_' + TOMA_ANIM[k].sheet; TIMG[k] = im; }
 })();
 const BONUS_TIME = 60 * 60;          // 制限時間60秒
-const FIRE_EVERY = 600;              // 灯真の火の玉：10秒に1回
+const FIRE_REST = 90;                // 灯真：連射のあと、ひと息つく長さ（1.5秒）
+const FIRE_VOLLEYS = 3;              // 詠唱1回で杖を3回振る
+const FIRE_SPEED = 2.3;
+const TARGET_HP = 3;                 // 的は3回当てると壊れる
 const GASHA_OX = () => W - GASHA.w + 2, GASHA_OY = () => 12 * TS - GASHA.h + 3;
 let B = null;
 function buildLevel3(){
@@ -1798,7 +1801,7 @@ function buildLevel3(){
 }
 function startBonus(){
   B = {anim: 'idle_c', f: 0, sub: 0, broken: {}, left: BONUS_TIME, clearT: 0,
-       toma: {name: 'blink', ms: 0, wait: FIRE_EVERY - 240, fired: false}, fire: [], waves: [], clang: 0};
+       toma: {name: 'blink', ms: 0, wait: 150, fired: false, volley: 0}, hp: {head: TARGET_HP, chest: TARGET_HP, hand: TARGET_HP}, flashT: {}, fire: [], waves: [], clang: 0};
 }
 function gN(a){ return GASHA.anims[a]; }
 // いま左手が守っている的
@@ -1855,9 +1858,12 @@ function updateBonus(){
       if (k === guard && !s.big){ s.dead = true; B.clang = 10; Sound.clang(); burst(t.x, t.y, 6, ['#ffffff', '#e8e0c4']); popText(t.x - 20, t.y - 10, 'カン！'); }
       else {
         if (!s.big) s.dead = true;
-        B.broken[k] = true; score += 1000; Sound.kill(); shake = 6;
-        burst(t.x, t.y, 16, ['#ffffff', '#c8342a', '#f2e6c4']); popText(t.x - 16, t.y - 14, '命中！');
-        if (B.anim !== 'slam' || B.f > 60){ B.anim = guard === 'head' ? 'hit_h' : 'hit_c'; B.f = 0; B.sub = 0; }
+        B.hp[k] -= s.big ? 3 : 1; B.flashT[k] = 10; Sound.hit(); burst(t.x, t.y, 6, ['#ffffff', '#c8342a']);
+        if (B.hp[k] <= 0){
+          B.broken[k] = true; score += 1000; Sound.kill(); shake = 6;
+          burst(t.x, t.y, 16, ['#ffffff', '#c8342a', '#f2e6c4']); popText(t.x - 16, t.y - 14, '命中！');
+          if (B.anim !== 'slam' || B.f > 60){ B.anim = guard === 'head' ? 'hit_h' : 'hit_c'; B.f = 0; B.sub = 0; }
+        }
       }
       break;
     }
@@ -1872,9 +1878,14 @@ function updateBonus(){
       t.fired = true; Sound.roar();
       const c = gCrown(), a = TOMA_ANIM.staff, sx = c.x - a.anchor[0] + 7, sy = c.y - a.anchor[1] + 40;
       const base = Math.atan2((P.y + 18) - sy, (P.x + 7) - sx);
-      for (const d of [-.32, 0, .32]) B.fire.push({x: sx, y: sy, vx: Math.cos(base + d) * 1.7, vy: Math.sin(base + d) * 1.7, t: 0});
+      const spread = t.volley % 2 === 0 ? [-.5, -.25, 0, .25, .5] : [-.12, 0, .12];
+      for (const d of spread) B.fire.push({x: sx, y: sy, vx: Math.cos(base + d) * FIRE_SPEED, vy: Math.sin(base + d) * FIRE_SPEED, t: 0});
     }
-    if (t.ms >= a_total('staff')){ t.name = 'blink'; t.ms = 0; t.wait = FIRE_EVERY - 245; }
+    if (t.ms >= a_total('staff')){
+      t.volley++;
+      if (t.volley < FIRE_VOLLEYS){ t.ms = 0; t.fired = false; }
+      else { t.name = 'blink'; t.ms = 0; t.wait = FIRE_REST; t.volley = 0; }
+    }
   }
   for (const f of B.fire){
     f.x += f.vx; f.y += f.vy; f.t++;
@@ -1898,7 +1909,7 @@ function updateBonus(){
 function a_total(n){ return TOMA_ANIM[n].durationsMs.reduce((a, b) => a + b, 0); }
 function drawBG3(cx){
   ctx.drawImage(BG2.sky, 0, 0);
-  ctx.fillStyle = '#e8e4c8'; const mx = 64, my = 62;
+  ctx.fillStyle = '#e8e4c8'; const mx = 330, my = 96;
   for (let y = -15; y <= 15; y++){ const w = Math.floor(Math.sqrt(225 - y * y)); ctx.fillRect(mx - w, my + y, w * 2, 1); }
   ctx.fillStyle = '#1a1430'; for (let y = -15; y <= 15; y++){ const w = Math.floor(Math.sqrt(225 - y * y)); ctx.fillRect(mx - w + 9, my + y - 2, w * 2, 1); }
   // 遠くの瓦屋根
@@ -1915,6 +1926,7 @@ function drawBonus(){
   for (const k of ['head', 'chest', 'hand']){
     if (B.broken[k] || k === guard) continue;
     const t = gTarget(k), x = Math.round(t.x), y = Math.round(t.y);
+    if (B.flashT[k] > 0){ B.flashT[k]--; if (B.flashT[k] & 2) continue; }
     for (const [r, c] of [[8, '#f0ece0'], [6, '#c8342a'], [4, '#f0ece0'], [2, '#c8342a']]){ ctx.fillStyle = c; for (let yy = -r; yy <= r; yy++){ const w = Math.floor(Math.sqrt(r * r - yy * yy)); ctx.fillRect(x - w, y + yy, w * 2 + 1, 1); } }
   }
   // 灯真
@@ -1932,6 +1944,12 @@ function drawBonus(){
 function drawBonusHUD(){
   const sec = Math.ceil(B.left / 60);
   drawText('のこり ' + sec + '秒', 10, 32, sec <= 10 && (frame >> 3) % 2 ? '#e0705f' : '#f2e6c4', 14);
+  // がしゃどくろの体力（的3つ×3回）
+  const max = TARGET_HP * 3, cur = ['head', 'chest', 'hand'].reduce((s, k) => s + Math.max(0, B.hp[k]), 0);
+  drawText('がしゃどくろ', 10, 52, '#e8e0c4', 12);
+  ctx.fillStyle = '#000'; ctx.fillRect(86, 54, 152, 10);
+  ctx.fillStyle = '#c8342a'; ctx.fillRect(87, 55, Math.round(150 * cur / max), 8);
+  for (let i = 1; i < 3; i++){ ctx.fillStyle = '#000'; ctx.fillRect(87 + 50 * i, 55, 1, 8); }
   const n = ['head', 'chest', 'hand'].filter(k => B.broken[k]).length;
   drawText('的 ' + n + '／3', 120, 32, '#ffd36a', 14);
 }
@@ -2239,8 +2257,8 @@ const TALK3 = {
     ['福丸', 'ほ、ほんとか！？', 'fk_happy'],
     ['灯真', '出でよ、がしゃどくろ！'],
     ['福丸', 'ひえぇ！でっかい骸骨じゃ！', 'fk_surp'],
-    ['灯真', '額、胸、右手。体に付けた三つの的に湯鉄砲を当ててみろ。制限時間は六十秒だ。'],
-    ['灯真', '左手で守られてる的は弾かれるぞ。それと、俺も上から術を撃つからな。湯で消せるはずだ。'],
+    ['灯真', '額、胸、右手。体に付けた三つの的を、それぞれ三回ずつ撃ち抜いてみろ。制限時間は六十秒だ。'],
+    ['灯真', '左手で守られてる的は弾かれるぞ。それと、俺も上から容赦なく術を撃つ。湯で消してみせろ。'],
     ['福丸', 'よ、よぉし……！おらに任せとけ！', 'fk_leave'],
   ],
   ending: [
