@@ -1786,8 +1786,9 @@ const GSIMG = {}, TIMG = {};
   for (const k in TOMA_ANIM){ const im = new Image(); im.src = 'bonus/toma_' + TOMA_ANIM[k].sheet; TIMG[k] = im; }
 })();
 const BONUS_TIME = 60 * 60;          // 制限時間60秒
-const FIRE_REST = 90;                // 灯真：連射のあと、ひと息つく長さ（1.5秒）
-const FIRE_VOLLEYS = 3;              // 詠唱1回で杖を3回振る
+const FIRE_REST = 30;                // 灯真：連射のあと、ひと息つく長さ（0.5秒）
+const FIRE_VOLLEYS = 4;              // 詠唱1回で杖を4回振る
+const CHANT_SPEED = 2;               // 詠唱は2倍速（約1.2秒）
 const FIRE_SPEED = 2.3;
 const TARGET_HP = 3;                 // 的は3回当てると壊れる
 const GASHA_OX = () => W - GASHA.w + 2, GASHA_OY = () => 12 * TS - GASHA.h + 3;
@@ -1801,7 +1802,7 @@ function buildLevel3(){
 }
 function startBonus(){
   B = {anim: 'idle_c', f: 0, sub: 0, broken: {}, left: BONUS_TIME, clearT: 0,
-       toma: {name: 'blink', ms: 0, wait: 150, fired: false, volley: 0}, hp: {head: TARGET_HP, chest: TARGET_HP, hand: TARGET_HP}, flashT: {}, fire: [], waves: [], clang: 0};
+       toma: {name: 'blink', ms: 0, wait: 90, fired: false, volley: 0}, hp: {head: TARGET_HP, chest: TARGET_HP, hand: TARGET_HP}, flashT: {}, fire: [], waves: [], clang: 0};
 }
 function gN(a){ return GASHA.anims[a]; }
 // いま左手が守っている的
@@ -1869,7 +1870,7 @@ function updateBonus(){
     }
   }
   // --- 灯真：10秒に1回、詠唱→杖を振って火の玉を3つ ---
-  const t = B.toma; t.ms += 1000 / 60;
+  const t = B.toma; t.ms += 1000 / 60 * (t.name === 'chant' ? CHANT_SPEED : 1);
   if (t.name === 'blink'){ if (--t.wait <= 0){ t.name = 'chant'; t.ms = 0; } }
   else if (t.name === 'chant'){ if (t.ms >= TOMA_ANIM.chant.durationsMs.reduce((a, b) => a + b, 0)){ t.name = 'staff'; t.ms = 0; t.fired = false; } }
   else if (t.name === 'staff'){
