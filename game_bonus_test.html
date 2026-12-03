@@ -1784,6 +1784,7 @@ const GSIMG = {}, TIMG = {};
   for (const k in GASHA.anims){ const im = new Image(); im.src = 'bonus/' + k + '.png'; GSIMG[k] = im; }
   const m = new Image(); m.src = 'bonus/mound.png'; GSIMG.mound = m;
   const bg = new Image(); bg.src = 'bonus/bg.png'; GSIMG.bg = bg;
+  for (const k of [1, 2, 3]){ const c = new Image(); c.src = 'bonus/cloud' + k + '.png'; GSIMG['cloud' + k] = c; }
   for (const k in TOMA_ANIM){ const im = new Image(); im.src = 'bonus/toma_' + TOMA_ANIM[k].sheet; TIMG[k] = im; }
 })();
 const BONUS_TIME = 60 * 60;          // 制限時間60秒
@@ -1921,11 +1922,13 @@ function updateBonus(){
 }
 function a_total(n){ return TOMA_ANIM[n].durationsMs.reduce((a, b) => a + b, 0); }
 function drawBG3(cx){
-  // 夜の寺：五重塔・鳥居・墓（絵は bonus/bg.png）。そこに霧と鬼火を動かして重ねる
+  // 夜の神社（作者の絵 bonus/bg.png）。雲を流し、鬼火を漂わせる
   if (GSIMG.bg && GSIMG.bg.complete) ctx.drawImage(GSIMG.bg, 0, 0); else { ctx.fillStyle = '#1a1230'; ctx.fillRect(0, 0, W, H); }
-  for (let i = 0; i < 7; i++){
-    const x = ((i * 97 + frame * (.15 + i * .03)) % 520) - 80, y = 12 * TS - 10 - (i % 3) * 6;
-    ctx.fillStyle = 'rgba(170,160,210,.10)'; ctx.fillRect(Math.round(x), y, 70, 3); ctx.fillRect(Math.round(x) + 12, y - 2, 40, 2);
+  const CL = [[1, 20, 30, .06], [2, 160, 46, .04], [3, 250, 62, .08]];
+  for (const [k, x0, y, v] of CL){
+    const im = GSIMG['cloud' + k]; if (!im || !im.complete) continue;
+    const span = W + im.width, x = ((x0 + frame * v) % span + span) % span - im.width;
+    ctx.drawImage(im, Math.round(x), y);
   }
   for (let i = 0; i < 4; i++){
     const t = frame / 60 + i * 1.7, x = 30 + i * 60 + Math.sin(t * .7) * 10, y = 200 + Math.sin(t * 1.3) * 8 - i * 6;
@@ -1935,12 +1938,10 @@ function drawBG3(cx){
   }
 }
 function drawBonus(){
-  // 地面も夜の色に
-  ctx.fillStyle = 'rgba(24,12,44,.38)'; ctx.fillRect(0, 12 * TS, W, H - 12 * TS);
   const ox = GASHA_OX(), oy = GASHA_OY(), a = B.anim, f = Math.min(B.f, gN(a) - 1);
   const img = GSIMG[a];
   if (img.complete) ctx.drawImage(img, f * GASHA.w, 0, GASHA.w, GASHA.h, ox, oy, GASHA.w, GASHA.h);
-  if (GSIMG.mound.complete) ctx.drawImage(GSIMG.mound, W - GSIMG.mound.width, 12 * TS - GSIMG.mound.height + 4);
+  if (GSIMG.mound.complete) ctx.drawImage(GSIMG.mound, W - GSIMG.mound.width + 4, 12 * TS - GSIMG.mound.height + 8);
   // 的（守られている的は手の陰）
   const guard = guardedOf();
   for (const k of ['head', 'chest', 'hand']){
@@ -2967,6 +2968,7 @@ function drawMap(cx){
     let k = ch === '#' && ty > 0 && isSolid(tileAt(tx, ty - 1)) ? 'd' : ch;
     if (k === 'd'){ const v = (tx * 7 + ty * 13) % 3; k = v === 0 ? 'd' : v === 1 ? 'd2' : 'd3'; }
     if (k === 'C' || k === 'c') k += (frame >> 2) % 4;
+    if (stageNo === 3 && ch !== '=') continue;   // 番外は背景の絵に地面が描いてあるので、足場だけ描く
     const img = (stageNo === 2 ? TILE2 : TILE)[k];
     if (img) ctx.drawImage(img, tx * TS - cx, ty * TS);
   }
