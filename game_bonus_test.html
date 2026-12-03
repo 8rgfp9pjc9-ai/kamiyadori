@@ -1789,7 +1789,7 @@ const BONUS_TIME = 60 * 60;          // 制限時間60秒
 const FIRE_REST = 30;                // 灯真：連射のあと、ひと息つく長さ（0.5秒）
 const FIRE_VOLLEYS = 4;              // 詠唱1回で杖を4回振る
 const CHANT_SPEED = 2;               // 詠唱は2倍速（約1.2秒）
-const FIRE_BURST = 4, FIRE_GAP = 9;  // 1回振るごとに、1発ずつ4連続（0.15秒間隔）
+const FIRE_BURST = 1, FIRE_GAP = 9;  // 杖を1回振るごとに1発（詠唱1回で4回振る＝1発を4回）
 const FIRE_SPEED = 2.3;
 const TARGET_HP = 3;                 // 的は3回当てると壊れる
 const GASHA_OX = () => W - GASHA.w + 2, GASHA_OY = () => 12 * TS - GASHA.h + 3;
@@ -1881,7 +1881,7 @@ function updateBonus(){
       const c = gCrown(), a = TOMA_ANIM.staff, sx = c.x - a.anchor[0] + 7, sy = c.y - a.anchor[1] + 40;
       t.burst = FIRE_BURST; t.burstT = 0; t.sx = sx; t.sy = sy;
     }
-    // 杖を振ったら、1発ずつ4連続で撃つ（撃つたびに福丸を狙い直す）
+    // 杖を振ったら、福丸を狙って1発
     if (t.burst > 0 && --t.burstT <= 0){
       t.burst--; t.burstT = FIRE_GAP;
       const base = Math.atan2((P.y + 18) - t.sy, (P.x + 7) - t.sx);
