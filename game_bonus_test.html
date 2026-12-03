@@ -1879,7 +1879,7 @@ function updateBonus(){
       t.fired = true; Sound.roar();
       const c = gCrown(), a = TOMA_ANIM.staff, sx = c.x - a.anchor[0] + 7, sy = c.y - a.anchor[1] + 40;
       const base = Math.atan2((P.y + 18) - sy, (P.x + 7) - sx);
-      const spread = t.volley % 2 === 0 ? [-.5, -.25, 0, .25, .5] : [-.12, 0, .12];
+      const spread = t.volley % 2 === 0 ? [-.38, 0, .38] : [-.12, 0, .12];   // 広い3発と、狙った3発を交互に
       for (const d of spread) B.fire.push({x: sx, y: sy, vx: Math.cos(base + d) * FIRE_SPEED, vy: Math.sin(base + d) * FIRE_SPEED, t: 0});
     }
     if (t.ms >= a_total('staff')){
