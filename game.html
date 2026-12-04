@@ -2969,15 +2969,24 @@ const popups = [];
 function popText(x, y, t){ popups.push({x, y, t, life: 40}); }
 
 /* ---------- 描画 ---------- */
+// 壱の巻の背景画像。読み込みが終わるまでは、これまでの描画で代わりに出す
+const BG1IMG = (() => {
+  const o = {};
+  for (const n of ['sky', 'mountains', 'town', 'bamboo']){ const im = new Image(); im.src = 'stage1/' + n + '.png'; o[n] = im; }
+  o.ready = () => ['sky', 'mountains', 'town', 'bamboo'].every(n => o[n].complete && o[n].naturalWidth > 0);
+  return o;
+})();
 function drawBG(cx){
   if (stageNo === 2){ drawBG2(cx); return; }
   if (stageNo === 3){ drawBG3(cx); return; }
-  ctx.drawImage(BG.sky, 0, 0);
+  const IM1 = BG1IMG, ok = IM1.ready();
+  ctx.drawImage(ok ? IM1.sky : BG.sky, 0, 0);
   ctx.fillStyle = '#ffd88a'; const sunX = Math.round(270 - cx * .03), sunY = 150;
   for (let y = -21; y <= 21; y++){ const w = Math.floor(Math.sqrt(441 - y * y)); ctx.fillRect(sunX - w, sunY + y, w * 2, 1); }
   ctx.fillStyle = '#f0a860'; for (let y = 3; y <= 21; y += 4) ctx.fillRect(sunX - 24, sunY + y, 48, 1);
   const lay = (img, f, y) => { const ox = -((cx * f) % img.width); for (let x = ox - img.width; x < W; x += img.width) ctx.drawImage(img, Math.round(x), y); };
-  lay(BG.mt, .12, 0); lay(BG.city, .3, 9); lay(BG.bam, .55, 36);
+  if (ok){ lay(IM1.mountains, .12, 0); lay(IM1.town, .3, 0); lay(IM1.bamboo, .55, 0); }   // 壱の巻の背景（作者が用意した絵 stage1/*.png）
+  else { lay(BG.mt, .12, 0); lay(BG.city, .3, 9); lay(BG.bam, .55, 36); }
 }
 function drawMap(cx){
   const t0 = Math.floor(cx / TS), t1 = t0 + 17;
