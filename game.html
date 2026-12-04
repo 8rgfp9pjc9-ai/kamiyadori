@@ -2970,6 +2970,7 @@ function popText(x, y, t){ popups.push({x, y, t, life: 40}); }
 
 /* ---------- 描画 ---------- */
 // 壱の巻の背景画像。読み込みが終わるまでは、これまでの描画で代わりに出す
+const USE_STAGE1_IMG = false;   // 描き直し待ち：福丸が見えにくい・裏山らしくないので、いったん元の背景に戻す
 const BG1IMG = (() => {
   const o = {};
   for (const n of ['sky', 'mountains', 'town', 'bamboo']){ const im = new Image(); im.src = 'stage1/' + n + '.png'; o[n] = im; }
@@ -2979,7 +2980,7 @@ const BG1IMG = (() => {
 function drawBG(cx){
   if (stageNo === 2){ drawBG2(cx); return; }
   if (stageNo === 3){ drawBG3(cx); return; }
-  const IM1 = BG1IMG, ok = IM1.ready();
+  const IM1 = BG1IMG, ok = USE_STAGE1_IMG && IM1.ready();
   ctx.drawImage(ok ? IM1.sky : BG.sky, 0, 0);
   ctx.fillStyle = '#ffd88a'; const sunX = Math.round(270 - cx * .03), sunY = 150;
   for (let y = -21; y <= 21; y++){ const w = Math.floor(Math.sqrt(441 - y * y)); ctx.fillRect(sunX - w, sunY + y, w * 2, 1); }
