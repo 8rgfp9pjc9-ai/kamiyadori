@@ -2085,6 +2085,10 @@ cv.addEventListener('pointerdown', e => {
     const i = y >= 150 && y < 180 ? 0 : y >= 180 && y < 210 ? 1 : -1;
     if (i >= 0 && i !== pauseSel){ pauseSel = i; Sound.talk(); } else if (i >= 0) pressed.a = true;
   }
+  else if (scene === 'over' && overT > 40){
+    // 「もう一度」「やめる」をタップ：選んでいなければ選ぶ、選んでいれば決定
+    if (y >= 190 && y < 236){ const i = x < 192 ? 0 : 1; if (i !== overSel){ overSel = i; Sound.talk(); } else pressed.a = true; }
+  }
   else if (scene === 'select'){
     // 巻の枠をタップ：選んでいなければ選ぶ、選んでいれば決定
     const i = STAGES.findIndex((st, k) => y >= 47 + k * 76 && y < 119 + k * 76);   // 選択画面の枠（y = 50 + k*76、高さ66）に合わせる
@@ -3217,7 +3221,7 @@ function drawOver(){
       drawText(t, x, 214, sel ? '#ffd36a' : '#8f8672', 18, 'center');
       if (sel && (frame >> 4) % 2 === 0) drawText('▶', x - 52, 214, '#ffd36a', 18);
     });
-    drawText(isTouch ? '◀▶で選んで「跳」で決定' : '←→で選んで Zキーで決定', 192, 258, '#ece3cf', 14, 'center');
+    drawText(isTouch ? 'タップで選んで もう一度タップで決定' : '←→で選んで Zキーで決定', 192, 258, '#ece3cf', 14, 'center');
   }
 }
 const THANKS = {
