@@ -1604,7 +1604,7 @@ const BG2 = {};
 // 弐の巻の背景画像（作者が用意した絵 stage2/*.png）。読み込みが終わるまでは、これまでの描画で代わりに出す
 const USE_STAGE2_IMG = true;
 const BG2IMG = (() => {
-  const o = {}, ns = ['sky', 'far', 'mid', 'near', 'gear'];
+  const o = {}, ns = ['sky', 'far', 'mid', 'near', 'gear', 'moon'];
   for (const n of ns){ const im = new Image(); im.src = 'stage2/' + n + '.png'; o[n] = im; }
   o.ready = () => ns.every(n => o[n].complete && o[n].naturalWidth > 0);
   return o;
@@ -1613,9 +1613,13 @@ function drawBG2(cx){
   const IM2 = BG2IMG, ok = USE_STAGE2_IMG && IM2.ready();
   ctx.drawImage(ok ? IM2.sky : BG2.sky, 0, 0);
   // 月
-  ctx.fillStyle = '#e8e4c8'; const mx = Math.round(300 - cx * .02), my = 62;
-  for (let y = -15; y <= 15; y++){ const w = Math.floor(Math.sqrt(225 - y * y)); ctx.fillRect(mx - w, my + y, w * 2, 1); }
-  ctx.fillStyle = '#c8c4a8'; ctx.fillRect(mx - 6, my - 4, 4, 3); ctx.fillRect(mx + 3, my + 5, 3, 3);
+  const mx = Math.round(300 - cx * .02), my = 62;
+  if (ok) ctx.drawImage(IM2.moon, mx - (IM2.moon.width >> 1), my - (IM2.moon.height >> 1));
+  else {
+    ctx.fillStyle = '#e8e4c8';
+    for (let y = -15; y <= 15; y++){ const w = Math.floor(Math.sqrt(225 - y * y)); ctx.fillRect(mx - w, my + y, w * 2, 1); }
+    ctx.fillStyle = '#c8c4a8'; ctx.fillRect(mx - 6, my - 4, 4, 3); ctx.fillRect(mx + 3, my + 5, 3, 3);
+  }
   const lay = (img, f, y) => { const ox = -((cx * f) % img.width); for (let x = ox - img.width; x < W; x += img.width) ctx.drawImage(img, Math.round(x), y); };
   lay(ok ? IM2.far : BG2.far, .15, 0);
   // 煙突の煙（ゆっくり流れる）
