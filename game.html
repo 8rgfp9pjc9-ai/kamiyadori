@@ -1601,14 +1601,23 @@ const BG2 = {};
   }
   BG2.gear = gear;
 })();
+// 弐の巻の背景画像（作者が用意した絵 stage2/*.png）。読み込みが終わるまでは、これまでの描画で代わりに出す
+const USE_STAGE2_IMG = true;
+const BG2IMG = (() => {
+  const o = {}, ns = ['sky', 'far', 'mid', 'near', 'gear'];
+  for (const n of ns){ const im = new Image(); im.src = 'stage2/' + n + '.png'; o[n] = im; }
+  o.ready = () => ns.every(n => o[n].complete && o[n].naturalWidth > 0);
+  return o;
+})();
 function drawBG2(cx){
-  ctx.drawImage(BG2.sky, 0, 0);
+  const IM2 = BG2IMG, ok = USE_STAGE2_IMG && IM2.ready();
+  ctx.drawImage(ok ? IM2.sky : BG2.sky, 0, 0);
   // 月
   ctx.fillStyle = '#e8e4c8'; const mx = Math.round(300 - cx * .02), my = 62;
   for (let y = -15; y <= 15; y++){ const w = Math.floor(Math.sqrt(225 - y * y)); ctx.fillRect(mx - w, my + y, w * 2, 1); }
   ctx.fillStyle = '#c8c4a8'; ctx.fillRect(mx - 6, my - 4, 4, 3); ctx.fillRect(mx + 3, my + 5, 3, 3);
   const lay = (img, f, y) => { const ox = -((cx * f) % img.width); for (let x = ox - img.width; x < W; x += img.width) ctx.drawImage(img, Math.round(x), y); };
-  lay(BG2.far, .15, 0);
+  lay(ok ? IM2.far : BG2.far, .15, 0);
   // 煙突の煙（ゆっくり流れる）
   ctx.fillStyle = 'rgba(120,120,140,.18)';
   for (let i = 0; i < 6; i++){ const sx = ((i * 131 - cx * .15 + frame * .2) % 520 + 520) % 520 - 40, sy = 120 - ((frame * .3 + i * 40) % 90); ctx.fillRect(Math.round(sx), Math.round(sy), 20, 8); ctx.fillRect(Math.round(sx) + 6, Math.round(sy) - 5, 14, 5); }
@@ -1616,9 +1625,10 @@ function drawBG2(cx){
   const gx = [60, 330, 600];
   for (let i = 0; i < gx.length; i++){
     const x = ((gx[i] - cx * .32) % 768 + 768) % 768 - 120;
-    ctx.save(); ctx.translate(Math.round(x) + 48, 150 + (i % 2) * 30); ctx.rotate((frame / 180) * (i % 2 ? -1 : 1)); ctx.drawImage(BG2.gear, -48, -48); ctx.restore();
+    ctx.save(); ctx.translate(Math.round(x) + 48, 150 + (i % 2) * 30); ctx.rotate((frame / 180) * (i % 2 ? -1 : 1)); ctx.drawImage(ok ? IM2.gear : BG2.gear, -48, -48); ctx.restore();
   }
-  lay(BG2.pipe, .5, 0);
+  if (ok){ lay(IM2.mid, .32, 0); lay(IM2.near, .55, 0); }
+  else lay(BG2.pipe, .5, 0);
 }
 
 /* ---------- ステージ ---------- */
