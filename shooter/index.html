@@ -80,6 +80,16 @@ const FK = {
   hurtR: sprite(CL.hurt.frames[2]), hurtL: sprite(CL.hurt.frames[2], true),
 };
 
+// 見下ろし用の福丸（竜田揚げ提供：52×72ドット、3行＝手前・奥・右、5列＝立ち＋歩き4コマ）
+const FKW = new Image(); FKW.src = 'fukumaru_walk.png';
+let FKW_L = null;   // 左向き（右向きの反転）
+FKW.onload = () => { FKW_L = document.createElement('canvas'); FKW_L.width = FKW.width; FKW_L.height = FKW.height; const g = FKW_L.getContext('2d'); g.translate(FKW.width, 0); g.scale(-1, 1); g.drawImage(FKW, 0, 0); };
+// 1コマを本来の細かさ（640×360）で描く。x,y は足元
+function drawFuku(row, col, x, y, flip){
+  const sx = flip ? FKW.width - (col + 1) * 52 : col * 52;
+  ctx.drawImage(flip ? FKW_L : FKW, sx, row * 72, 52, 72, x - 13, y - 35.5, 26, 36);
+}
+
 /* ---------- 入力 ---------- */
 const key = {}, pressed = {};
 const KEYMAP = {ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', z: 'shot', Z: 'shot', ' ': 'shot', x: 'sweep', X: 'sweep', c: 'big', C: 'big'};
@@ -160,7 +170,7 @@ function update(){
     if (!key.shot){ P.fx = dx; P.fy = dy; }   // 湯を押している間は向きを固定（下がりながら撃てる）
     const sp = 1.7 / (dx && dy ? 1.414 : 1), nx = P.x + dx * sp, ny = P.y + dy * sp;
     if (!hitObs(nx, P.y, 5)) P.x = nx; if (!hitObs(P.x, ny, 5)) P.y = ny;
-    P.walk += .16;
+    P.walk += .13;
   }
   P.x = Math.max(10, Math.min(W - 10, P.x));
   const top = bossOn ? 104 : camY + 30; P.y = Math.max(top, Math.min(camY + H - 8, P.y));
@@ -277,15 +287,20 @@ function drawEnemy(e){
 }
 function drawPlayer(){
   if (P.inv > 0 && (frame >> 2) % 2) return;
-  const x = Math.round(P.x), y = Math.round(P.y - camY); oval(x, y + 1, 8, 3, 'rgba(0,0,0,.35)');
-  let img; const f = Math.floor(P.walk);
-  if (P.inv > 60) img = P.fx < 0 ? FK.hurtL : FK.hurtR;
-  else if (P.fy < 0 && !P.fx) img = FK.up[P.moving ? f % 2 * 2 : 0];
-  else if (P.fy > 0 && !P.fx) img = FK.down[P.moving ? f % 2 * 2 : 0];
-  else if (P.moving) img = (P.fx < 0 ? FK.left : FK.right)[f % 8];
-  else img = P.fx < 0 ? FK.sideL : FK.sideR;
-  const bob = P.moving && !P.fx ? f % 2 : 0;
-  ctx.drawImage(img, x - 13, y - 39 - bob);
+  const x = Math.round(P.x), y = Math.round(P.y - camY); oval(x, y + 1, 9, 3, 'rgba(0,0,0,.35)');
+  const f = Math.floor(P.walk);
+  if (FKW_L){
+    // 向き：縦の動きを優先（斜めは手前か奥の絵）
+    const row = P.fy > 0 ? 0 : P.fy < 0 ? 1 : 2, col = P.moving ? 1 + f % 4 : 0;
+    drawFuku(row, col, x, y, row === 2 && P.fx < 0);
+  } else {
+    let img;
+    if (P.fy < 0 && !P.fx) img = FK.up[P.moving ? f % 2 * 2 : 0];
+    else if (P.fy > 0 && !P.fx) img = FK.down[P.moving ? f % 2 * 2 : 0];
+    else if (P.moving) img = (P.fx < 0 ? FK.left : FK.right)[f % 8];
+    else img = P.fx < 0 ? FK.sideL : FK.sideR;
+    ctx.drawImage(img, x - 13, y - 39);
+  }
   if (P.sweepT > 0){   // はらいの弧（仮）
     const a0 = Math.atan2(P.fy, P.fx), k = 1 - P.sweepT / 16;
     for (let i = 0; i < 9; i++){ const a = a0 - 1.3 + 2.6 * (k * .6 + i / 9 * .5), r = 28; ctx.fillStyle = i > 5 ? '#fff' : '#ffe9a0'; ctx.fillRect(Math.round(x + Math.cos(a) * r) - 1, Math.round(y - 12 + Math.sin(a) * r) - 1, 3, 3); }
@@ -306,7 +321,7 @@ function draw(){
   for (const t of texts || []) text(t.t, t.x, t.y - camY, '#ffd36a', 12, 'center');
   ctx.restore();
   if (scene === 'title'){ ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, W, H); text('福丸の妖退治', W / 2, 30, '#ffd36a', 26, 'center'); text('― 試作 ―', W / 2, 62, '#e8dcc0', 11, 'center');
-    ctx.drawImage(FK.down[0], W / 2 - 13, 84); if ((frame >> 5) % 2) text(isTouch ? '画面をタップして はじめる' : 'Zキーで はじめる', W / 2, 140, '#f2e6c4', 12, 'center'); return; }
+    if (FKW_L) drawFuku(0, 0, W / 2, 124, false); else ctx.drawImage(FK.down[0], W / 2 - 13, 84); if ((frame >> 5) % 2) text(isTouch ? '画面をタップして はじめる' : 'Zキーで はじめる', W / 2, 140, '#f2e6c4', 12, 'center'); return; }
   for (let i = 0; i < 3; i++){ disc(14 + i * 16, 14, 6, '#2a1a1a'); if (i < P.hp){ disc(14 + i * 16, 14, 5, '#e8603a'); disc(12 + i * 16, 12, 2, '#ffc08a'); } }
   ctx.fillStyle = '#f2e6c4'; ctx.fillRect(64, 7, 9, 14); ctx.fillStyle = '#c8342a'; ctx.fillRect(67, 9, 3, 3); ctx.fillRect(68, 13, 1, 5);
   text('×' + P.fuda, 77, 7, P.fuda >= 5 ? '#ffd36a' : '#f2e6c4', 13); text(String(score).padStart(6, '0'), W - 8, 7, '#c9a35a', 13, 'right');
