@@ -81,13 +81,20 @@ const FK = {
 };
 
 // 見下ろし用の福丸（竜田揚げ提供：52×72ドット、3行＝手前・奥・右、5列＝立ち＋歩き4コマ）
-const FKW = new Image(); FKW.src = 'fukumaru_walk.png';
-let FKW_L = null;   // 左向き（右向きの反転）
-FKW.onload = () => { FKW_L = document.createElement('canvas'); FKW_L.width = FKW.width; FKW_L.height = FKW.height; const g = FKW_L.getContext('2d'); g.translate(FKW.width, 0); g.scale(-1, 1); g.drawImage(FKW, 0, 0); };
-// 1コマを本来の細かさ（640×360）で描く。x,y は足元
-function drawFuku(row, col, x, y, flip){
-  const sx = flip ? FKW.width - (col + 1) * 52 : col * 52;
-  ctx.drawImage(flip ? FKW_L : FKW, sx, row * 72, 52, 72, x - 13, y - 35.5, 26, 36);
+// 歩き：3行＝手前・奥・右、5列＝立ち＋歩き4コマ ／ 動作：3行＝同じ向き、3列＝構え・撃った瞬間・やられ
+function sheet(src){ const o = {img: new Image(), flip: null}; o.img.onload = () => { const c = document.createElement('canvas'); c.width = o.img.width; c.height = o.img.height; const g = c.getContext('2d'); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(o.img, 0, 0); o.flip = c; }; o.img.src = src; return o; }
+const FKW = sheet('fukumaru_walk.png'), FKA = sheet('fukumaru_act.png');
+// 1コマを本来の細かさ（640×360）で描く。x,y は足元。左向きは右向きの反転
+function drawFuku(sh, row, col, x, y, flip){
+  const sx = flip ? sh.img.width - (col + 1) * 52 : col * 52;
+  ctx.drawImage(flip ? sh.flip : sh.img, sx, row * 72, 52, 72, x - 13, y - 35.5, 26, 36);
+}
+// 向き：縦を優先（斜めは手前か奥の絵）
+const fukuRow = () => P.fy > 0 ? 0 : P.fy < 0 ? 1 : 2;
+// 湯鉄砲の出る位置（立ち止まって構えているときは指先から）
+function muzzle(ux, uy){
+  if (!P.moving && !(P.fx && P.fy)){ const r = fukuRow(); if (r === 0) return [P.x - 5, P.y - 15]; if (r === 1) return [P.x + 9, P.y - 25]; return [P.x + (P.fx < 0 ? -12 : 12), P.y - 20]; }
+  return [P.x + ux * 10, P.y - 16 + uy * 10];
 }
 
 /* ---------- 入力 ---------- */
@@ -177,7 +184,7 @@ function update(){
   if (P.inv > 0) P.inv--; if (P.cool > 0) P.cool--; if (P.sweepT > 0) P.sweepT--;
   const fm = Math.hypot(P.fx, P.fy) || 1, ux = P.fx / fm, uy = P.fy / fm;
   if (key.shot && P.cool === 0 && P.sweepT === 0){
-    shots.push({x: P.x + ux * 10, y: P.y - 12 + uy * 10, vx: ux * 5, vy: uy * 5, life: 46, r: 4, d: 1}); P.cool = 9; Sound.shot(); }
+    const [mx, my] = muzzle(ux, uy); shots.push({x: mx, y: my, vx: ux * 5, vy: uy * 5, life: 46, r: 4, d: 1}); P.cool = 9; Sound.shot(); }
   if (pressed.sweep && P.sweepT === 0){ P.sweepT = 16; Sound.sweep(); }
   if (pressed.big){
     if (P.fuda >= 5){ P.fuda -= 5; shots.push({x: P.x + ux * 12, y: P.y - 12 + uy * 12, vx: ux * 4, vy: uy * 4, life: 90, r: 14, d: 6, big: true}); Sound.big(); shake = 8; pop(P.x, P.y - 44, '破魔の大湯玉！'); }
@@ -289,10 +296,11 @@ function drawPlayer(){
   if (P.inv > 0 && (frame >> 2) % 2) return;
   const x = Math.round(P.x), y = Math.round(P.y - camY); oval(x, y + 1, 9, 3, 'rgba(0,0,0,.35)');
   const f = Math.floor(P.walk);
-  if (FKW_L){
-    // 向き：縦の動きを優先（斜めは手前か奥の絵）
-    const row = P.fy > 0 ? 0 : P.fy < 0 ? 1 : 2, col = P.moving ? 1 + f % 4 : 0;
-    drawFuku(row, col, x, y, row === 2 && P.fx < 0);
+  if (FKW.flip && FKA.flip){
+    const row = fukuRow(), fl = row === 2 && P.fx < 0;
+    if (P.inv > 60) drawFuku(FKA, row, 2, x, y, fl);                               // やられ
+    else if (key.shot && !P.moving && P.sweepT === 0) drawFuku(FKA, row, P.cool > 5 ? 1 : 0, x, y, fl);   // 構え／撃った瞬間
+    else drawFuku(FKW, row, P.moving ? 1 + f % 4 : 0, x, y, fl);
   } else {
     let img;
     if (P.fy < 0 && !P.fx) img = FK.up[P.moving ? f % 2 * 2 : 0];
@@ -321,7 +329,7 @@ function draw(){
   for (const t of texts || []) text(t.t, t.x, t.y - camY, '#ffd36a', 12, 'center');
   ctx.restore();
   if (scene === 'title'){ ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, W, H); text('福丸の妖退治', W / 2, 30, '#ffd36a', 26, 'center'); text('― 試作 ―', W / 2, 62, '#e8dcc0', 11, 'center');
-    if (FKW_L) drawFuku(0, 0, W / 2, 124, false); else ctx.drawImage(FK.down[0], W / 2 - 13, 84); if ((frame >> 5) % 2) text(isTouch ? '画面をタップして はじめる' : 'Zキーで はじめる', W / 2, 140, '#f2e6c4', 12, 'center'); return; }
+    if (FKW.flip) drawFuku(FKW, 0, 0, W / 2, 124, false); else ctx.drawImage(FK.down[0], W / 2 - 13, 84); if ((frame >> 5) % 2) text(isTouch ? '画面をタップして はじめる' : 'Zキーで はじめる', W / 2, 140, '#f2e6c4', 12, 'center'); return; }
   for (let i = 0; i < 3; i++){ disc(14 + i * 16, 14, 6, '#2a1a1a'); if (i < P.hp){ disc(14 + i * 16, 14, 5, '#e8603a'); disc(12 + i * 16, 12, 2, '#ffc08a'); } }
   ctx.fillStyle = '#f2e6c4'; ctx.fillRect(64, 7, 9, 14); ctx.fillStyle = '#c8342a'; ctx.fillRect(67, 9, 3, 3); ctx.fillRect(68, 13, 1, 5);
   text('×' + P.fuda, 77, 7, P.fuda >= 5 ? '#ffd36a' : '#f2e6c4', 13); text(String(score).padStart(6, '0'), W - 8, 7, '#c9a35a', 13, 'right');
