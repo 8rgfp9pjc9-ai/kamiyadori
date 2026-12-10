@@ -81,7 +81,8 @@ const FK = {
 };
 
 // 見下ろし用の福丸（竜田揚げ提供：52×72ドット、3行＝手前・奥・右、5列＝立ち＋歩き4コマ）
-// 歩き：3行＝手前・奥・右、5列＝立ち＋歩き4コマ ／ 動作：3行＝同じ向き、3列＝構え・撃った瞬間・やられ
+// 歩き（1コマ52×72）：3行＝手前・奥・右、5列＝立ち＋歩き4コマ
+// 動作（1コマ80×80）：3行＝同じ向き、4列＝溜め・撃つ・反動・やられ
 function sheet(src){ const o = {img: new Image(), flip: null}; o.img.onload = () => { const c = document.createElement('canvas'); c.width = o.img.width; c.height = o.img.height; const g = c.getContext('2d'); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(o.img, 0, 0); o.flip = c; }; o.img.src = src; return o; }
 const FKW = sheet('fukumaru_walk.png'), FKA = sheet('fukumaru_act.png');
 // 1コマを本来の細かさ（640×360）で描く。x,y は足元。左向きは右向きの反転
@@ -89,11 +90,17 @@ function drawFuku(sh, row, col, x, y, flip){
   const sx = flip ? sh.img.width - (col + 1) * 52 : col * 52;
   ctx.drawImage(flip ? sh.flip : sh.img, sx, row * 72, 52, 72, x - 13, y - 35.5, 26, 36);
 }
+// 動作の絵は、コマごとに足元の中心がずれているので合わせる（コマの中での足元の横位置）
+const ACT_FOOT = [[45, 35, 37, 37], [40, 31, 29, 40], [41, 39, 38, 42]];
+function drawAct(row, col, x, y, flip){
+  const sx = flip ? FKA.img.width - (col + 1) * 80 : col * 80, fx = flip ? 79 - ACT_FOOT[row][col] : ACT_FOOT[row][col];
+  ctx.drawImage(flip ? FKA.flip : FKA.img, sx, row * 80, 80, 80, x - fx / 2, y - 39.5, 40, 40);
+}
 // 向き：縦を優先（斜めは手前か奥の絵）
 const fukuRow = () => P.fy > 0 ? 0 : P.fy < 0 ? 1 : 2;
 // 湯鉄砲の出る位置（立ち止まって構えているときは指先から）
 function muzzle(ux, uy){
-  if (!P.moving && !(P.fx && P.fy)){ const r = fukuRow(); if (r === 0) return [P.x - 5, P.y - 15]; if (r === 1) return [P.x + 9, P.y - 25]; return [P.x + (P.fx < 0 ? -12 : 12), P.y - 20]; }
+  if (!P.moving && !(P.fx && P.fy)){ const r = fukuRow(); if (r === 0) return [P.x, P.y - 14]; if (r === 1) return [P.x + 10, P.y - 36]; return [P.x + (P.fx < 0 ? -19 : 19), P.y - 18]; }
   return [P.x + ux * 10, P.y - 16 + uy * 10];
 }
 
@@ -298,8 +305,8 @@ function drawPlayer(){
   const f = Math.floor(P.walk);
   if (FKW.flip && FKA.flip){
     const row = fukuRow(), fl = row === 2 && P.fx < 0;
-    if (P.inv > 60) drawFuku(FKA, row, 2, x, y, fl);                               // やられ
-    else if (key.shot && !P.moving && P.sweepT === 0) drawFuku(FKA, row, P.cool > 5 ? 1 : 0, x, y, fl);   // 構え／撃った瞬間
+    if (P.inv > 60) drawAct(row, 3, x, y, fl);                                     // やられ（吹き飛ぶ）
+    else if (key.shot && !P.moving && P.sweepT === 0) drawAct(row, P.cool > 5 ? 1 : P.cool > 2 ? 2 : 0, x, y, fl);   // 撃つ → 反動 → 溜め
     else drawFuku(FKW, row, P.moving ? 1 + f % 4 : 0, x, y, fl);
   } else {
     let img;
