@@ -18,12 +18,18 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;background:#000;bor
 #bShot{right:14px;bottom:18px}#bSweep{right:88px;bottom:44px}#bBig{right:22px;bottom:96px;width:52px;height:52px;font-size:16px}
 #help{font-size:12px;color:#8a8070;padding:6px;text-align:center}
 .touch #pad{display:block}.touch #help{display:none}
+@media (orientation:landscape){
+  .touch #bar{display:none}.touch #wrap{justify-content:center}
+  .touch #pad{position:fixed;inset:0;max-width:none;z-index:5}
+  .touch #stick{width:45%;margin:0;border:none;color:transparent}
+  .touch .btn{opacity:.55;width:72px;height:72px}.touch #bShot{right:20px;bottom:20px}.touch #bSweep{right:104px;bottom:34px}.touch #bBig{right:28px;bottom:108px;width:58px;height:58px}
+}
 </style>
 </head>
 <body>
 <div id="wrap">
   <div id="bar"><a href="../index.html">← 公式サイトへ</a><span>福丸の妖退治（試作）</span><button id="snd">♪ 音：オン</button></div>
-  <canvas id="cv" width="288" height="384"></canvas>
+  <canvas id="cv" width="640" height="360"></canvas>
   <div id="pad"><div id="stick">ここに指を置いて<br>すべらせると歩く</div>
     <div class="btn" id="bBig">大</div><div class="btn" id="bSweep">払</div><div class="btn" id="bShot">湯</div></div>
   <div id="help">矢印キー：歩く　Z：湯鉄砲（押している間は向きを固定）　X：はらう（敵の弾を打ち返す）　C：大湯玉（札5枚）</div>
@@ -32,11 +38,13 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;background:#000;bor
 <script>
 "use strict";
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
-const W = 288, H = 384, LEN = 2600, BOSS_Y = 60;
+// 画面は 640×360。今の仮の絵は半分の細かさ（320×180）で描いて2倍に拡大している
+const CW = 640, CH = 360, SC = 2, W = CW / SC, H = CH / SC, LEN = 2600;
 const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 if (isTouch) document.body.classList.add('touch');
-function fit(){ const bar = 40, padH = isTouch ? 170 : 40, s = Math.min(innerWidth / W, (innerHeight - bar - padH) / H); cv.style.width = Math.floor(W * s) + 'px'; }
-addEventListener('resize', fit); fit();
+function fit(){ const land = innerWidth > innerHeight, over = isTouch && land, bar = over ? 0 : 40, padH = over ? 0 : isTouch ? 170 : 40;
+  const s = Math.min(innerWidth / CW, (innerHeight - bar - padH) / CH); cv.style.width = Math.floor(CW * s) + 'px'; }
+addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 200)); fit();
 
 /* ---------- 音 ---------- */
 const Sound = (() => {
@@ -155,7 +163,7 @@ function update(){
     P.walk += .16;
   }
   P.x = Math.max(10, Math.min(W - 10, P.x));
-  const top = bossOn ? 110 : camY + 30; P.y = Math.max(top, Math.min(camY + H - 8, P.y));
+  const top = bossOn ? 104 : camY + 30; P.y = Math.max(top, Math.min(camY + H - 8, P.y));
   if (P.inv > 0) P.inv--; if (P.cool > 0) P.cool--; if (P.sweepT > 0) P.sweepT--;
   const fm = Math.hypot(P.fx, P.fy) || 1, ux = P.fx / fm, uy = P.fy / fm;
   if (key.shot && P.cool === 0 && P.sweepT === 0){
@@ -172,7 +180,7 @@ function update(){
     for (const e of enemies) if (!e.dead && !e.swept && Math.hypot(e.x - sx, e.y - 8 - sy) < e.r + 23){ e.swept = 12; damage(e, 1); e.x += ux * 10; e.y += uy * 10; }
   }
   // --- 画面は北へ進むだけ（戻れない） ---
-  if (!bossOn){ camY = Math.max(0, Math.min(camY, P.y - H * .58)); if (camY <= 0){ bossOn = true; boss = {x: W / 2, y: -40, type: 'boss', boss: true, hp: 60, max: 60, t: 0, r: 26, flash: 0, mode: 0}; enemies.push(boss); pop(W / 2, 150, '土蜘蛛が あらわれた！'); } }
+  if (!bossOn){ camY = Math.max(0, Math.min(camY, P.y - H * .66)); if (camY <= 0){ bossOn = true; boss = {x: W / 2, y: -40, type: 'boss', boss: true, hp: 60, max: 60, t: 0, r: 26, flash: 0, mode: 0}; enemies.push(boss); pop(W / 2, 120, '土蜘蛛が あらわれた！'); } }
   for (const s of SPAWN) if (!s.done && s.y > camY - 30 && s.y < camY + 40){ s.done = true; spawn(s); }
   // --- 敵 ---
   for (const e of enemies){
@@ -187,9 +195,9 @@ function update(){
       e.x += Math.sin(e.t * .03) * .4; if (e.t % 110 === 60 && e.y > camY){ eshots.push({x: e.x, y: e.y - 8, vx: ax / am * 1.5, vy: ay / am * 1.5}); }
     }
     else if (e.boss){
-      if (e.y < 70) e.y += .8;
+      if (e.y < 52) e.y += .8;
       else {
-        e.x = W / 2 + Math.sin(e.t * .018) * 90;
+        e.x = W / 2 + Math.sin(e.t * .018) * 110;
         const ph = e.t % 300;
         if (ph < 120 && ph % 24 === 0){ const base = e.t * .05; for (let i = 0; i < 8; i++){ const a = base + i * Math.PI / 4; eshots.push({x: e.x, y: e.y, vx: Math.cos(a) * 1.3, vy: Math.sin(a) * 1.3}); } }
         if (ph >= 170 && ph < 260 && ph % 30 === 0){ const a = Math.atan2(ay, ax); for (const d of [-.3, 0, .3]) eshots.push({x: e.x, y: e.y + 10, vx: Math.cos(a + d) * 1.9, vy: Math.sin(a + d) * 1.9, web: true}); }
@@ -284,6 +292,7 @@ function drawPlayer(){
   }
 }
 function draw(){
+  ctx.setTransform(SC, 0, 0, SC, 0, 0);
   ctx.save(); if (shake > 0) ctx.translate(Math.round((Math.random() - .5) * shake), Math.round((Math.random() - .5) * shake));
   if (scene === 'title') camY = LEN - H;
   drawGround();
@@ -296,15 +305,15 @@ function draw(){
   for (const p of parts || []){ ctx.fillStyle = p.col; ctx.fillRect(Math.round(p.x), Math.round(p.y - camY), 2, 2); }
   for (const t of texts || []) text(t.t, t.x, t.y - camY, '#ffd36a', 12, 'center');
   ctx.restore();
-  if (scene === 'title'){ ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, W, H); text('福丸の妖退治', W / 2, 120, '#ffd36a', 28, 'center'); text('― 試作 ―', W / 2, 158, '#e8dcc0', 13, 'center');
-    ctx.drawImage(FK.down[0], W / 2 - 13, 190); if ((frame >> 5) % 2) text(isTouch ? '画面をタップして はじめる' : 'Zキーで はじめる', W / 2, 260, '#f2e6c4', 14, 'center'); return; }
+  if (scene === 'title'){ ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, W, H); text('福丸の妖退治', W / 2, 30, '#ffd36a', 26, 'center'); text('― 試作 ―', W / 2, 62, '#e8dcc0', 11, 'center');
+    ctx.drawImage(FK.down[0], W / 2 - 13, 84); if ((frame >> 5) % 2) text(isTouch ? '画面をタップして はじめる' : 'Zキーで はじめる', W / 2, 140, '#f2e6c4', 12, 'center'); return; }
   for (let i = 0; i < 3; i++){ disc(14 + i * 16, 14, 6, '#2a1a1a'); if (i < P.hp){ disc(14 + i * 16, 14, 5, '#e8603a'); disc(12 + i * 16, 12, 2, '#ffc08a'); } }
   ctx.fillStyle = '#f2e6c4'; ctx.fillRect(64, 7, 9, 14); ctx.fillStyle = '#c8342a'; ctx.fillRect(67, 9, 3, 3); ctx.fillRect(68, 13, 1, 5);
   text('×' + P.fuda, 77, 7, P.fuda >= 5 ? '#ffd36a' : '#f2e6c4', 13); text(String(score).padStart(6, '0'), W - 8, 7, '#c9a35a', 13, 'right');
-  if (boss && !boss.dead){ ctx.fillStyle = '#000'; ctx.fillRect(44, 28, W - 88, 8); ctx.fillStyle = '#c8342a'; ctx.fillRect(45, 29, Math.round((W - 90) * boss.hp / boss.max), 6); }
+  if (boss && !boss.dead){ ctx.fillStyle = '#000'; ctx.fillRect(44, H - 12, W - 88, 7); ctx.fillStyle = '#c8342a'; ctx.fillRect(45, H - 11, Math.round((W - 90) * boss.hp / boss.max), 5); }
   if (scene === 'over' || scene === 'clear'){ ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, W, H);
-    text(scene === 'over' ? 'やられてしもうた……' : '土蜘蛛を しりぞけた！', W / 2, 150, '#ffd36a', 20, 'center'); text('得点 ' + score, W / 2, 186, '#f2e6c4', 14, 'center');
-    if (endT > 50 && (frame >> 5) % 2) text(isTouch ? 'タップで もう一度' : 'Zキーで もう一度', W / 2, 230, '#f2e6c4', 14, 'center'); }
+    text(scene === 'over' ? 'やられてしもうた……' : '土蜘蛛を しりぞけた！', W / 2, 56, '#ffd36a', 20, 'center'); text('得点 ' + score, W / 2, 88, '#f2e6c4', 13, 'center');
+    if (endT > 50 && (frame >> 5) % 2) text(isTouch ? 'タップで もう一度' : 'Zキーで もう一度', W / 2, 122, '#f2e6c4', 13, 'center'); }
 }
 let acc = 0, last = performance.now();
 function loop(now){ acc += Math.min(100, now - last); last = now; let n = 0; while (acc >= 1000 / 60 && n < 4){ update(); for (const k in pressed) pressed[k] = false; acc -= 1000 / 60; n++; } draw(); requestAnimationFrame(loop); }
