@@ -59,6 +59,7 @@ const Sound = (() => {
     toggle(){ muted = !muted; return muted; },
     shot(){ tone(880, .07, 'square', .03, 500); }, hit(){ tone(220, .08, 'sawtooth', .05, -120); }, kill(){ tone(330, .16, 'square', .05, 500); },
     hurt(){ tone(160, .3, 'sawtooth', .07, -110); }, sweep(){ tone(520, .1, 'triangle', .06, -300); }, clang(){ tone(1400, .08, 'square', .04, 600); },
+    rustle(){ tone(2400 + Math.random() * 800, .05, 'triangle', .012, -1500); },
     item(){ tone(990, .08, 'square', .04); setTimeout(() => tone(1320, .12, 'square', .04), 70); }, big(){ tone(120, .5, 'sawtooth', .08, 500); },
   };
 })();
@@ -130,7 +131,7 @@ addEventListener('keyup', e => { const k = KEYMAP[e.key]; if (k) setKey(k, false
 
 /* ---------- 面：参道を北へ ---------- */
 function rnd(seed){ let s = seed >>> 0; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
-let obs, enemies, shots, eshots, items, parts, texts, P, camY, frame, scene = 'title', score, boss, bossOn, shake, endT;
+let grass, obs, enemies, shots, eshots, items, parts, texts, P, camY, frame, scene = 'title', score, boss, bossOn, shake, endT;
 const SPAWN = [];   // 進んだ距離に応じて出てくる敵
 (() => { const r = rnd(77); const T = ['onibi', 'onibi', 'kasa', 'chochin'];
   for (let y = LEN - 420; y > 420; y -= 120 + Math.floor(r() * 60)){
@@ -139,6 +140,13 @@ const SPAWN = [];   // 進んだ距離に応じて出てくる敵
   } })();
 function buildStage(){
   obs = []; const r = rnd(5);
+  // 草むら（通れる。踏むとガサガサ揺れる）：参道の両わきに、かたまりで生やす
+  grass = []; const gr = rnd(31);
+  for (let y = LEN - 30; y > 150; y -= 26 + gr() * 30){
+    const side = gr() < .5, cx = side ? 18 + gr() * 50 : W - 18 - gr() * 50, n = 2 + Math.floor(gr() * 4);
+    for (let i = 0; i < n; i++){ const x = cx + (gr() - .5) * 34, yy = y + (gr() - .5) * 22; if (x > 4 && x < W - 4 && (x < 76 || x > W - 76)) grass.push({x, y: yy, t: 0, k: Math.floor(gr() * 3)}); }
+  }
+  for (let y = LEN - 260; y > 300; y -= 300 + gr() * 200) for (let i = 0; i < 5; i++) grass.push({x: 96 + gr() * (W - 192), y: y + (gr() - .5) * 26, t: 0, k: Math.floor(gr() * 3)});   // 石畳のすき間から生えた草
   for (let y = LEN - 200; y > 300; y -= 64){   // 参道わきの石灯籠
     if (r() < .75) obs.push({x: 62, y, r: 7, kind: 'toro'}); if (r() < .75) obs.push({x: W - 62, y: y - 18, r: 7, kind: 'toro'}); }
   for (let y = LEN - 120; y > 140; y -= 46){   // 両側の杉木立
@@ -186,6 +194,15 @@ function update(){
     const sp = 1.7 / (dx && dy ? 1.414 : 1), nx = P.x + dx * sp, ny = P.y + dy * sp;
     if (!hitObs(nx, P.y, 5)) P.x = nx; if (!hitObs(P.x, ny, 5)) P.y = ny;
     P.walk += .13;
+  }
+  // 草むらを踏むと揺れる（福丸・地面を歩く敵）
+  for (const g of grass){
+    if (g.t > 0){ g.t--; continue; }
+    if (g.y < camY - 20 || g.y > camY + H + 20) continue;
+    let hit = P.moving && Math.abs(g.x - P.x) < 9 && Math.abs(g.y - P.y) < 6;
+    if (!hit) for (const e of enemies) if (e.type === 'kasa' && e.z < 2 && e.t % 70 < 28 && Math.abs(g.x - e.x) < 9 && Math.abs(g.y - e.y) < 6){ hit = true; break; }
+    if (hit){ g.t = 20; if (frame % 3 === 0) Sound.rustle();
+      for (let i = 0; i < 2; i++) parts.push({x: g.x + (Math.random() - .5) * 8, y: g.y - 6, vx: (Math.random() - .5) * 1.4, vy: -.6 - Math.random() * .8, life: 10 + Math.random() * 8, col: i ? '#7ac06a' : '#4a8a4a'}); }
   }
   P.x = Math.max(10, Math.min(W - 10, P.x));
   const top = bossOn ? 104 : camY + 30; P.y = Math.max(top, Math.min(camY + H - 8, P.y));
@@ -275,6 +292,19 @@ function drawGround(){
     const sy = ty - camY; ctx.fillStyle = '#a83228'; ctx.fillRect(72, sy - 46, 8, 50); ctx.fillRect(W - 80, sy - 46, 8, 50); ctx.fillRect(60, sy - 52, W - 120, 7); ctx.fillRect(70, sy - 38, W - 140, 4);
     ctx.fillStyle = '#d04a38'; ctx.fillRect(60, sy - 52, W - 120, 2); ctx.fillStyle = '#2a1a1a'; ctx.fillRect(56, sy - 55, W - 112, 3); }
 }
+// 草むら（仮の絵）。揺れは3コマをカクカク切り替えるだけ
+const G_SWAY = [0, 2, -2, 1, -1, 1, 0];
+function drawGrass(g){
+  const x = Math.round(g.x), y = Math.round(g.y - camY), sw = g.t > 0 ? G_SWAY[Math.floor((20 - g.t) / 3)] : 0;
+  const B = [[-6, 7, '#2e5a36'], [-4, 10, '#3e7a46'], [-2, 8, '#2e5a36'], [0, 12, '#4a8a4a'], [2, 9, '#3e7a46'], [4, 11, '#2e5a36'], [6, 7, '#3e7a46']];
+  for (const [dx, h0, col] of B){
+    const h = h0 + (g.k + dx & 1) * 2; ctx.fillStyle = col;
+    ctx.fillRect(x + dx, y - (h >> 1), 2, h >> 1);                                     // 根元（動かない）
+    ctx.fillRect(x + dx + Math.sign(sw) * (Math.abs(sw) > 1 ? 1 : 0), y - h + 3, 2, (h >> 1) - 3 + 1);   // 中ほど
+    ctx.fillRect(x + dx + sw, y - h, 2, 3);                                            // 葉先（大きく振れる）
+    ctx.fillStyle = '#7ac06a'; ctx.fillRect(x + dx + sw, y - h, 1, 1);
+  }
+}
 function drawObs(o){
   const x = Math.round(o.x), y = Math.round(o.y - camY);
   if (o.kind === 'tree'){ oval(x, y + 2, 10, 4, 'rgba(0,0,0,.3)'); ctx.fillStyle = '#4a3020'; ctx.fillRect(x - 3, y - 14, 6, 16); disc(x, y - 26, 14, '#1e3a2a'); disc(x - 3, y - 30, 10, '#2a5038'); disc(x - 5, y - 34, 5, '#3a6a48'); }
@@ -332,7 +362,8 @@ function draw(){
   if (scene === 'title') camY = LEN - H;
   drawGround();
   for (const it of items || []){ const x = Math.round(it.x), y = Math.round(it.y - camY - 6 + Math.sin(it.t * .1) * 2); if (it.t > 480 && (it.t >> 2) % 2) continue; ctx.fillStyle = '#f2e6c4'; ctx.fillRect(x - 4, y - 7, 9, 14); ctx.fillStyle = '#c8342a'; ctx.fillRect(x - 1, y - 5, 3, 3); ctx.fillRect(x, y - 1, 1, 5); ctx.fillStyle = '#000'; ctx.fillRect(x - 5, y - 8, 11, 1); ctx.fillRect(x - 5, y + 7, 11, 1); }
-  const list = [...(obs || []).filter(o => o.y > camY - 20 && o.y < camY + H + 50).map(o => ({y: o.y, f: () => drawObs(o)})), ...(enemies || []).map(e => ({y: e.y, f: () => drawEnemy(e)}))];
+  const list = [...(obs || []).filter(o => o.y > camY - 20 && o.y < camY + H + 50).map(o => ({y: o.y, f: () => drawObs(o)})), ...(enemies || []).map(e => ({y: e.y, f: () => drawEnemy(e)})),
+    ...(grass || []).filter(g => g.y > camY - 10 && g.y < camY + H + 20).map(g => ({y: g.y + 1, f: () => drawGrass(g)}))];
   if (P && scene !== 'title') list.push({y: P.y, f: drawPlayer});
   list.sort((a, b) => a.y - b.y).forEach(o => o.f());
   for (const s of shots || []){ const x = s.x, y = s.y - camY; if (s.big){ disc(x, y, 13, '#4bc6eb'); disc(x, y, 10, '#aef3ff'); disc(x - 2, y - 2, 5, '#fff'); } else { disc(x, y, 3, s.ref ? '#ffd36a' : '#4bc6eb'); disc(x, y, 1, '#fff'); } }
