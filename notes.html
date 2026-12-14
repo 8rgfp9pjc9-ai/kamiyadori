@@ -152,11 +152,22 @@ nav a.on b,nav a:hover b{color:#ddb76c}
 /* 蛍光ペン風のマーカー（下半分だけ黄色） */
 mark.hl{background:linear-gradient(transparent 55%,rgba(255,214,70,.75) 55%);color:inherit;padding:0 .1em}
 </style>
+<style>
+/* 陰陽寮：うっすらと五芒星 */
+.col.story .ghost.seimei{color:#c8473a;height:auto;width:78%;right:-16%;bottom:-12%;opacity:.3!important}
+</style>
+<style>
+/* 項目へ移ったとき、見出しがメニューに隠れないように */
+.entry{scroll-margin-top:36px}
+/* スマホ：3項目になったメニューを1段に収める */
+nav a{white-space:nowrap}
+@media (max-width:600px){nav{padding:9px 12px 7px!important;gap:8px!important}nav .toc{gap:9px!important}nav a b{font-size:14.5px!important;letter-spacing:.04em!important}nav a small{font-size:8px!important;letter-spacing:.04em!important}}
+</style>
 </head>
 <body>
 <nav>
   <a href="index.html"><b>← 公式サイト</b><small>TOP</small></a>
-  <span class="toc"><a href="#tsuchigumo"><b>土蜘蛛</b><small>TSUCHIGUMO</small></a><a href="#tsukumogami"><b>付喪神</b><small>TSUKUMOGAMI</small></a></span>
+  <span class="toc"><a href="#tsuchigumo"><b>土蜘蛛</b><small>TSUCHIGUMO</small></a><a href="#tsukumogami"><b>付喪神</b><small>TSUKUMOGAMI</small></a><a href="#onmyoryo"><b>陰陽寮</b><small>ONMYORYO</small></a></span>
 </nav>
 
 <header class="hero">
@@ -242,6 +253,44 @@ mark.hl{background:linear-gradient(transparent 55%,rgba(255,214,70,.75) 55%);col
       </section>
     </div>
     <p class="refs"><b>参考</b>『付喪神記』（御伽草子・室町時代）／小松和彦「器物の妖怪──付喪神をめぐって」（『憑霊信仰論』）</p>
+  </article>
+
+  <!-- ===== 陰陽寮 ===== -->
+  <article class="entry" id="onmyoryo">
+    <div class="entry-head"><span class="kanji">陰</span><h2>陰陽寮</h2><span class="ruby">おんみょうりょう</span></div>
+    <div class="author">
+      <h3>作者のひとこと</h3>
+      <p>陰陽寮という機関が、<mark class="hl">明治三年まで実在した</mark>。これを知った時には驚きとともに創作意欲が沸きました。7世紀後半から1000年以上続いた公的機関なのに、歴史の教科書にもほとんど登場せず、なんとなく空想上の機関として扱われている。</p>
+      <p>この物語では、「内務省神祀局」という機関を、陰陽寮の後継として描いています。当初は「神事院」という名称を考えていましたが、<mark class="hl">一度廃止された陰陽寮がひっそりと復活していた</mark>、という筋書きを考えていたので「院」では規模が大きすぎる。結果的に内務省の一つの機関として「神祀局」としました。</p>
+      <p class="sign">— 竜田揚げ</p>
+    </div>
+    <div class="diff">
+      <h3>ここが違う</h3>
+      <ul>
+        <li>史実の陰陽寮は、明治3年に廃止されて終わる。この物語では、その後継とも言える「内務省神祀局」が、大正の世にひっそりと設立されている。</li>
+        <li>史実の陰陽寮の仕事は、天文・暦・時刻・占い。神祀局が生まれたきっかけは、自律人形を動かす「式神札」だった。</li>
+      </ul>
+    </div>
+    <div class="compare">
+      <section class="col lore">
+        <h3>史実では</h3>
+        <p><em>陰陽寮は、実在した国の役所です。</em>飛鳥時代、天武天皇のころに置かれ、律令制では中務省に属しました。『日本書紀』の天武天皇4年（675年）の記事に、すでに名前が見えます。</p>
+        <p>仕事は、天文の観測、暦作り、水時計による時刻の管理、そして占い。空に異変があれば、外に漏れないよう密封して天皇に報告しました。</p>
+        <p><em>安倍晴明も、ここに勤めた役人の一人でした。</em>天文博士を務めましたが、長官の陰陽頭にはなっていません。子の吉昌は、陰陽頭になっています。</p>
+        <p>明治3年（1870年）に廃止され、千年以上の歴史を閉じました。</p>
+      </section>
+      <section class="col story">
+        <svg class="ghost seimei" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="50" cy="50" r="47"/><circle cx="50" cy="50" r="42"/><path d="M50 8 L74.7 84 L10 37 L90 37 L25.3 84 Z"/></g></svg>
+        <h3>この物語では</h3>
+        <ul>
+          <li>明治3年に廃止されたところまでは、史実と同じ。</li>
+          <li>数年前、政府がひっそりと<em>「内務省神祀局」</em>を設立した。初代局長は、現代の陰陽師の最高峰と謳われる葛城黎。</li>
+          <li>舶来の自律人形があふれたが、動かす燃料が足りない。少ない資源で確実に動かす方法が、一度は捨てたはずの陰陽道の<em>「式神札」</em>だった。</li>
+          <li>陰陽寮の廃止で役目を失い、凋落した陰陽師の家もある。神祀局には、行き場を失った陰陽寮の記録が収められている。</li>
+        </ul>
+      </section>
+    </div>
+    <p class="refs"><b>参考</b>『日本書紀』天武紀／国立国会図書館「日本の暦」／nippon.com「陰陽師・安倍晴明」</p>
   </article>
 
   <p class="back"><a href="index.html#ayakashi">妖と神の紹介にもどる</a></p>
