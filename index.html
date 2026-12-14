@@ -395,6 +395,28 @@ nav a.on b,nav a:hover b{color:#ddb76c}
 </style>
 <style>.portrait img.fk-img{object-position:72% 100%}@media (max-width:600px){.portrait img.fk-img{object-position:50% 100%}}.sec-lead .ib{display:inline-block}@media (max-width:600px){.sec-lead .pc-br{display:none}}</style>
 <style>.read-end{text-align:center;padding:0 20px clamp(72px,12vw,120px)}</style>
+<style>
+/* 更新履歴 */
+#news{max-width:760px;padding:clamp(36px,6vw,56px) 20px 0}
+#news[hidden]{display:none}
+.news-head{display:flex;align-items:baseline;gap:14px;margin-bottom:8px}
+.news-head h2{font-family:"Shippori Mincho B1",serif;font-weight:800;font-size:19px;letter-spacing:.2em;color:var(--paper)}
+.news-head span{font-size:11px;font-weight:700;letter-spacing:.35em;color:var(--brass)}
+.news-list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.news-list li{display:grid;grid-template-columns:84px 5em 1fr;gap:4px 14px;align-items:baseline;padding:10px 4px;border-bottom:1px solid var(--line);font-size:15.5px;line-height:1.7;letter-spacing:.04em}
+.news-list:not(.open) li.old{display:none}
+.news-list time{font-size:14px;color:var(--brass);letter-spacing:.06em;font-variant-numeric:tabular-nums}
+.news-kind{font-size:12px;line-height:1.7;text-align:center;letter-spacing:.12em;border:1px solid var(--brass);color:var(--brass)}
+.news-kind[data-kind="小説"]{background:#b4271c;border-color:#b4271c;color:#fff8ec}
+.news-list a{color:var(--paper);text-decoration:none}
+.news-list a:hover{text-decoration:underline;text-underline-offset:4px}
+.news-more{display:block;margin:14px auto 0;padding:8px 24px;font:inherit;font-size:14px;letter-spacing:.15em;color:var(--brass);background:none;border:1px solid var(--line);cursor:pointer}
+.news-more[hidden]{display:none}
+.news-more:hover{background:rgba(138,98,32,.08)}
+.news-more::after{content:" ＋"}
+.news-more[aria-expanded=true]::after{content:" －"}
+@media (max-width:600px){.news-list a{grid-column:1/-1}}
+</style>
 </head>
 <body>
 
@@ -469,6 +491,56 @@ nav a.on b,nav a:hover b{color:#ddb76c}
 </header>
 
 <main>
+
+  <!-- 更新履歴：サイトのお知らせは下の SITE に1行足す（日付・種類・文・リンク先）。
+       カクヨムの公開情報は updates/kakuyomu.json から自動で入る。過去3か月より前のものは自動で消える -->
+  <section id="news" hidden>
+    <div class="news-head"><h2>更新履歴</h2><span>NEWS</span></div>
+    <ol class="news-list" id="news-list"></ol>
+    <button class="news-more" id="news-more" type="button" aria-expanded="false" aria-controls="news-list"></button>
+  </section>
+  <script>
+  (function(){
+    var SITE=[
+      ['2026-12-14','ノート','創作ノートに「陰陽寮」を追加','notes.html#onmyoryo'],
+      ['2026-12-14','ゲーム','ミニゲーム『福丸の術稽古』をリニューアル','game.html'],
+      ['2026-12-04','ゲーム','『福丸の術稽古』に番外「がしゃどくろ稽古」を追加','game.html'],
+      ['2026-12-01','サイト','人物紹介に福丸のイラストを追加','#chara'],
+      ['2026-11-29','ノート','創作ノート（土蜘蛛・付喪神）を公開','notes.html'],
+      ['2026-11-24','映像','第一部 PVを公開','#pv'],
+      ['2026-11-23','ゲーム','『福丸の術稽古』に弐の巻「蒸気の工場街」を追加','game.html'],
+      ['2026-11-22','サイト','人物紹介に灯真と椿のイラストを追加','#chara'],
+      ['2026-11-21','映像','第一部 第54話 イメージ映像を公開','#pv'],
+      ['2026-11-20','サイト','公式サイトを公開','#']
+    ];
+    var SHOW=3, MONTHS=3, WORK='https://kakuyomu.jp/works/2912051606250347865/episodes/';
+    var sec=document.getElementById('news'), list=document.getElementById('news-list'), more=document.getElementById('news-more'), open=false;
+    function jst(d){ return new Date(new Date(d).getTime()+9*3600e3).toISOString().slice(0,10); }   // 日本の日付にする
+    function from(){ var p=jst(Date.now()).split('-'), d=new Date(Date.UTC(+p[0],+p[1]-1-MONTHS,1)), last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate(); d.setUTCDate(Math.min(+p[2],last)); return d.toISOString().slice(0,10); }
+    function draw(eps){
+      var since=from(), rows=SITE.concat(eps).map(function(r,i){ return {r:r,i:i}; }).filter(function(x){ return x.r[0]>=since; });
+      rows.sort(function(a,b){ return a.r[0]<b.r[0]?1:a.r[0]>b.r[0]?-1:a.i-b.i; });
+      list.textContent='';
+      rows.forEach(function(x,n){
+        var r=x.r, li=document.createElement('li'), t=document.createElement('time'), k=document.createElement('span'), a=document.createElement('a');
+        t.dateTime=r[0]; t.textContent=r[0].replace(/-/g,'.'); k.className='news-kind'; k.textContent=r[1]; k.dataset.kind=r[1]; a.textContent=r[2]; a.href=r[3];
+        if(/^https:/.test(r[3])){ a.target='_blank'; a.rel='noopener'; }
+        if(n>=SHOW) li.className='old';
+        li.append(t,k,a); list.append(li);
+      });
+      sec.hidden=!rows.length; more.hidden=rows.length<=SHOW; label();
+    }
+    function label(){ list.classList.toggle('open',open); more.setAttribute('aria-expanded',open); more.textContent=open?'閉じる':'過去の更新を見る'; }
+    more.addEventListener('click',function(){ open=!open; label(); if(!open) sec.scrollIntoView({block:'nearest'}); });
+    draw([]);
+    fetch('updates/kakuyomu.json',{cache:'no-cache'}).then(function(r){ return r.json(); }).then(function(j){
+      draw(j.episodes.map(function(e){
+        var m=/^(第[0-9０-９]+話)[ 　]*(.*)$/.exec(e.title);
+        return [jst(e.date),'小説',m?m[1]+(m[2]?'「'+m[2]+'」':'')+'を公開':e.title,WORK+e.id];
+      }));
+    }).catch(function(){});   // 読めないときは、サイトのお知らせだけを出す
+  })();
+  </script>
 
   <!-- PV：同じフォルダに pv.mp4（と、あれば poster.jpg）を置けば再生されます -->
   <section id="pv">
