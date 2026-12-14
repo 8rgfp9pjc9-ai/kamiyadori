@@ -513,7 +513,7 @@ nav a.on b,nav a:hover b{color:#ddb76c}
       ['2026-11-21','映像','第一部 第54話 イメージ映像を公開','#pv'],
       ['2026-11-20','サイト','公式サイトを公開','#']
     ];
-    var SHOW=3, MONTHS=3, WORK='https://kakuyomu.jp/works/2912051606250347865/episodes/';
+    var SHOW=3, MONTHS=3, WORK='https://kakuyomu.jp/works/2912051606250347865';
     var sec=document.getElementById('news'), list=document.getElementById('news-list'), more=document.getElementById('news-more'), open=false;
     function jst(d){ return new Date(new Date(d).getTime()+9*3600e3).toISOString().slice(0,10); }   // 日本の日付にする
     function from(){ var p=jst(Date.now()).split('-'), d=new Date(Date.UTC(+p[0],+p[1]-1-MONTHS,1)), last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate(); d.setUTCDate(Math.min(+p[2],last)); return d.toISOString().slice(0,10); }
@@ -536,7 +536,7 @@ nav a.on b,nav a:hover b{color:#ddb76c}
     fetch('updates/kakuyomu.json',{cache:'no-cache'}).then(function(r){ return r.json(); }).then(function(j){
       draw(j.episodes.map(function(e){
         var m=/^(第[0-9０-９]+話)[ 　]*(.*)$/.exec(e.title);
-        return [jst(e.date),'小説',m?m[1]+(m[2]?'「'+m[2]+'」':'')+'を公開':e.title,WORK+e.id];
+        return [jst(e.date),'小説',m?m[1]+(m[2]?'「'+m[2]+'」':'')+'を公開':e.title,WORK];
       }));
     }).catch(function(){});   // 読めないときは、サイトのお知らせだけを出す
   })();
