@@ -1137,12 +1137,12 @@ addEventListener('blur', () => { for (const k in key) key[k] = false; if (scene 
 const onSkip = e => { const [x, y] = onCv(e); return x > W - 130 && x < W && y > 0 && y < 50; };   // 会話の「スキップ」を押したか
 const tap = e => { if (scene === 'talk' && onSkip(e)) pressed.skip = true; else pressed.tap = true; [tapX, tapY] = onCv(e); };
 let tapX = 0, tapY = 0;
-(() => { const z = document.getElementById('zone'); let id = null, ox, oy, t0, moved, hold, timer;
+(() => { const z = document.getElementById('zone'); let id = null, ox, oy, t0, moved, hold, timer, from;   // from：押した時の場面。押したことで場面が替わったら、離した時の「トン」は働かせない（1回で2回決定してしまうため）
   const ap = (dx, dy) => { const h = Math.abs(dx) > 14; setKey('left', h && dx < 0); setKey('right', h && dx > 0); setKey('a', dy < -26); setKey('down', dy > 30 && Math.abs(dx) < dy); };
-  z.addEventListener('pointerdown', e => { e.preventDefault(); Sound.unlock(); if (id !== null) return; id = e.pointerId; z.setPointerCapture(id); ox = e.clientX; oy = e.clientY; t0 = performance.now(); moved = hold = false; tap(e);
-    clearTimeout(timer); timer = setTimeout(() => { if (id !== null && !moved){ hold = true; setKey('b', true); } }, 250); });
+  z.addEventListener('pointerdown', e => { e.preventDefault(); Sound.unlock(); if (id !== null) return; id = e.pointerId; z.setPointerCapture(id); ox = e.clientX; oy = e.clientY; t0 = performance.now(); moved = hold = false; from = scene; tap(e);
+    clearTimeout(timer); timer = setTimeout(() => { if (id !== null && !moved && scene === from){ hold = true; setKey('b', true); } }, 250); });
   z.addEventListener('pointermove', e => { if (e.pointerId !== id) return; const [dx, dy] = turn(e.clientX - ox, e.clientY - oy); if (Math.hypot(dx, dy) > 10) moved = true; ap(dx, dy); });
-  const end = e => { if (e.pointerId !== id) return; id = null; ap(0, 0); clearTimeout(timer); if (hold){ setKey('b', false); return; } if (!moved && performance.now() - t0 < 250){ setKey('b', true); setTimeout(() => setKey('b', false), 60); } };
+  const end = e => { if (e.pointerId !== id) return; id = null; ap(0, 0); clearTimeout(timer); if (hold){ setKey('b', false); return; } if (!moved && scene === from && performance.now() - t0 < 250){ setKey('b', true); setTimeout(() => setKey('b', false), 60); } };
   z.addEventListener('pointerup', end); z.addEventListener('pointercancel', end);
   cv.addEventListener('pointerdown', e => { e.preventDefault(); Sound.unlock(); tap(e); });
   document.getElementById('pz').onclick = e => { e.currentTarget.blur(); if (scene === 'play' || scene === 'pause') pressed.pause = true; };
@@ -1484,7 +1484,7 @@ function updateTitle(){
   let go = (pressed.a || pressed.b) && !lockT, to = ST;
   if (pressed.left) to = Math.max(1, ST - 1); if (pressed.right) to = Math.min(3, ST + 1);
   if (pressed.tap) for (const n of [1, 2, 3]) if (Math.abs(tapX - cardX(n)) < CARDW() / 2 + 3 && tapY > 160 && tapY < 254){ if (n !== ST){ to = n; lockT = 24; go = false; } else { go = true; } }
-  if (to !== ST && !isOpen(to)){ lockMsg = 90; lockN = to; Sound.clang(); return; }
+  if (to !== ST && !isOpen(to)){ lockMsg = 90; lockN = to; lockT = 24; Sound.clang(); return; }
   if (to !== ST){ lockMsg = 0; setStage(to); reset(); Sound.item(); return; }
   if (go && need <= 0){ reset(); fog = {a: 0, t: -1}; startTalk(TK().intro, () => { scene = 'fog'; fog.t = 0; Sound.bgm(STAGES[ST].bgm); }); }
 }
