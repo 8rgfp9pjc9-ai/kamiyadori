@@ -960,9 +960,9 @@ const LEVELS = [null, {
 }
 ];
 const STAGES = [null,
-  {kan: '壱の巻', name: '裏山の泥田坊', bgm: 'field', sky: ['#101034', '#1a1a48', '#2b2158', '#472d64', '#774763'], lamp: '灯籠'},
-  {kan: '弐の巻', name: '蒸気の工場街', bgm: 'factory', sky: ['#0c1232', '#16204a', '#2a2c5c', '#54406a', '#8a5a5c'], lamp: '瓦斯灯'},
-  {kan: '番外', name: 'がしゃどくろ稽古', bgm: 'boss', sky: ['#0e0c22', '#191235', '#2a1a4a', '#402555', '#5a3058'], lamp: ''}];
+  {kan: '壱の巻', name: '裏山の泥田坊', bgm: 'field', boss: 'boss1', sky: ['#101034', '#1a1a48', '#2b2158', '#472d64', '#774763'], lamp: '灯籠'},
+  {kan: '弐の巻', name: '蒸気の工場街', bgm: 'factory', boss: 'boss2', sky: ['#0c1232', '#16204a', '#2a2c5c', '#54406a', '#8a5a5c'], lamp: '瓦斯灯'},
+  {kan: '番外', name: 'がしゃどくろ稽古', bgm: 'gasha', sky: ['#0e0c22', '#191235', '#2a1a4a', '#402555', '#5a3058'], lamp: ''}];
 const DOLLS = {"server":{"foot":4,"w":124,"h":134,"cycle":64.5,"anim":{"walk":[0,8]}},"porter":{"foot":4,"w":190,"h":164,"cycle":45.0,"anim":{"walk":[0,8],"empty":[8,8],"wind":[16,2],"throw":[18,2]}},"torch":{"foot":4,"w":230,"h":200,"cycle":59.2,"flame":[[84,81],[83,78],[84,81],[85,79],[84,82],[83,81],[84,77],[86,82],null,null,null,null,null,null,null,null,[94,63],[103,60],null,null],"anim":{"walk":[0,8],"empty":[8,8],"wind":[16,2],"throw":[18,2]}},"log":{"w":44,"h":44,"anim":{"roll":[0,8]}},"fire":{"w":140,"h":140,"anim":{"fly":[0,12]}},"hebi":{"foot":0,"cx":54,"w":128,"h":72,"anim":{"fly":[0,8],"open":[8,8]}}};   // 弐の巻の人形（tools/render_dolls.py が書き出した絵の、1コマの大きさなど）
 let ST = 1, LV = LEVELS[1];
 const U = LV.ppu, BASE = LV.base, H = 360, CH = LV.chunk; let LEN = LV.len * U;
@@ -1038,8 +1038,26 @@ const Sound = (() => {
       nextT += S.tempo; step++;
     }
   }
+  // ファイルの曲：file() で登録した曲だけ、音符のかわりに鳴らす（登録がなければ今までどおり）。読み込み中・失敗のときは音符で鳴らす
+  const FILES = {};
+  let cur = null, pos = 0;        // 鳴っているファイルの曲 {f, s, g, at, from} ／ 一時停止した位置（秒）
+  const load = f => { if (!f.data) f.data = fetch(f.url, {cache: 'no-cache'}).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(() => { f.data = null; return null; }); return f.data; };
+  function prep(f){ if (!ac || f.buf || f.busy) return; f.busy = true;
+    load(f).then(d => d && new Promise((ok, ng) => ac.decodeAudioData(d.slice(0), ok, ng))).then(b => { if (b && f.on) f.buf = b; }).catch(() => { f.data = null; }).then(() => { f.busy = false; }); }
+  function playFile(f, from){
+    const s = ac.createBufferSource(), g = ac.createGain(), at = ac.currentTime + .05;
+    s.buffer = f.buf; s.loop = true; s.loopStart = f.start; s.loopEnd = f.start + f.len; g.gain.value = f.vol;
+    s.connect(g); g.connect(master); s.start(at, f.start + from); cur = {f, s, g, at, from};
+  }
+  function stopFile(){ if (!cur) return; const t = ac.currentTime; pos = (cur.from + Math.max(0, t - cur.at)) % cur.f.len;
+    cur.g.gain.setTargetAtTime(0, t, .015); cur.s.stop(t + .12); cur = null; }   // ぷつっと鳴らないよう、ごく短く下げて止める
+  const notes = () => { nextT = ac.currentTime + .05; bgmTimer = setInterval(schedule, 60); };
+  const halt = () => { bgmOn = false; clearInterval(bgmTimer); stopFile(); };
+  let held = null;                // 一時停止したときに鳴っていたファイルの曲
   return {
-    unlock,
+    file(name, url, o){ FILES[name] = {url, ...o}; },   // intro：くり返しの前に1回だけ鳴る長さ（秒）
+    use(...names){ for (const k in FILES){ const f = FILES[k]; f.on = names.includes(k); if (f.on){ load(f); prep(f); } else if (!cur || cur.f !== f) f.buf = null; } },   // これから使う曲だけを用意し、ほかは手放す（開いた曲は大きいので）
+    unlock(){ unlock(); for (const k in FILES) if (FILES[k].on) prep(FILES[k]); },
     jump(){ tone(330, .14, 'square', .08, 2.2); },
     shot(){ tone(900, .08, 'triangle', .1, .5); noise(.06, .05, 3000); },
     splash(){ noise(.08, .06, 2000); },
@@ -1058,23 +1076,34 @@ const Sound = (() => {
     thud(){ noise(.25, .18, 150); tone(70, .25, 'sine', .25, .6); },
     talk(){ tone(660 + Math.random() * 120, .025, 'square', .025); },
     clear(){ [523,659,784,1047,784,1047].forEach((f,i) => tone(f, .16, 'square', .07, 1, ac ? ac.currentTime + i * .12 : 0)); },
-    bgm(name){ if (!ac) return; song = name; if (!bgmOn){ bgmOn = true; nextT = ac.currentTime + .05; step = 0; bgmTimer = setInterval(schedule, 60); } else { step = 0; } },
-    stop(){ bgmOn = false; clearInterval(bgmTimer); },
+    bgm(name, skip){ if (!ac) return; halt(); const f = FILES[name]; song = f && f.alt || name; step = 0; held = null; bgmOn = true; if (f && f.buf) playFile(f, skip ? 0 : -(f.intro || 0)); else { if (f){ f.on = true; prep(f); } notes(); } },
+    stop(){ halt(); held = null; },
+    // ファイルの曲を、くり返しの頭から sec 秒の所に合わせる。ほぼ合っているときは何もしない（音が切れないように）
+    seek(sec){ if (!cur) return; const p = cur.from + Math.max(0, ac.currentTime - cur.at); if (Math.abs(p - sec) > .12){ const f = cur.f; stopFile(); playFile(f, sec); } },
     // 一時停止：曲の位置を覚えたまま止めて、続きから鳴らす
-    hold(){ if (!bgmOn) return false; bgmOn = false; clearInterval(bgmTimer); return true; },
-    resume(){ if (!ac || bgmOn) return; bgmOn = true; nextT = ac.currentTime + .05; bgmTimer = setInterval(schedule, 60); },
-    toggle(){ unlock(); muted = !muted; if (master) master.gain.value = muted ? 0 : .5; try { localStorage.setItem('fukumaru_mute', muted ? '1' : '0'); } catch(e){} return muted; },
+    hold(){ if (!bgmOn) return false; held = cur && cur.f; halt(); return true; },
+    resume(){ if (!ac || bgmOn) return; bgmOn = true; if (held) playFile(held, pos); else notes(); held = null; },
+    toggle(){ this.unlock(); muted = !muted; if (master) master.gain.value = muted ? 0 : .5; try { localStorage.setItem('fukumaru_mute', muted ? '1' : '0'); } catch(e){} return muted; },
     get muted(){ return muted; }
   };
 })();
+// 壱の巻の道中の曲「とおりゃんせ」：前後に1秒ずつ余分な音が入っていて、start 秒から len 秒をくり返すとつながる。vol は曲の大きさ
+Sound.file('field', 'keiko/bgm/stage1.m4a?v=e22a77b9', {start: 1, len: 97.391315, vol: .25});
+// 壱の巻のボス戦の曲「ずいずいずっころばし」（音/make_boss_bgm.py）。alt は、読み込めなかったときに鳴らす音符の曲
+Sound.file('boss1', 'keiko/bgm/boss1.m4a?v=e22a77b9', {start: 1, len: 69.397596, vol: .25, alt: 'boss'});
+// 弐の巻の道中「とおりゃんせ・ポップ」（導入は最初の1回だけ）と、源八戦「かごめかごめ・ロック」
+Sound.file('factory', 'keiko/bgm/stage2.m4a?v=e22a77b9', {start: 10.909070, len: 94.545465, intro: 10.909070, vol: .25});
+Sound.file('boss2', 'keiko/bgm/boss2.m4a?v=e22a77b9', {start: 1, len: 88.888889, vol: .25, alt: 'boss'});
+// 番外「ほたるこい」：1周ちょうど60秒で、残り時間に合わせて盛り上がる。intro は、霧が晴れるあいだの前打ち
+Sound.file('gasha', 'keiko/bgm/gasha.m4a?v=e22a77b9', {start: 1.312494, len: 60, intro: 1.312494, vol: .25, alt: 'boss'});
 const muteBtn = document.getElementById('mute'), muteLabel = () => muteBtn.textContent = Sound.muted ? '♪ 音：オフ' : '♪ 音：オン';
 muteLabel(); muteBtn.onclick = e => { Sound.toggle(); muteLabel(); e.currentTarget.blur(); };
 
 /* ---------- 絵 ---------- */
 const IM = {}; let need = 0;
-const load = (k, f) => { const i = new Image(); need++; i.onload = () => { need--; }; i.src = f + '?v=4b255cd3'; IM[k] = i; };
+const load = (k, f) => { const i = new Image(); need++; i.onload = () => { need--; }; i.src = f + '?v=e22a77b9'; IM[k] = i; };
 const loadBin = (k, f) => { const o = IM[k] = {complete: false}; need++;   // がしゃどくろの絵（gzip で縮めた色番号）
-  const go = n => fetch(f + '?v=4b255cd3').then(r => { if (!r.ok) throw r.status; return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }).then(b => { if (IM[k] !== o) return; o.a = new Uint8Array(b); o.complete = true; need--; }).catch(e => { if (IM[k] !== o) return; if (n) setTimeout(go, 1500, n - 1); else console.error(f, e); }); go(3); };
+  const go = n => fetch(f + '?v=e22a77b9').then(r => { if (!r.ok) throw r.status; return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }).then(b => { if (IM[k] !== o) return; o.a = new Uint8Array(b); o.complete = true; need--; }).catch(e => { if (IM[k] !== o) return; if (n) setTimeout(go, 1500, n - 1); else console.error(f, e); }); go(3); };
 const loadStage = n => { if (IM[n + 'moon']) return;   // 巻の背景は、選んだときに初めて読みこむ
   const L = LEVELS[n].len * U, far = 640 + .2 * (L - 640), mid = 640 + .6 * (L - 640);
   for (const [k, w] of [['far', far], ['mid', mid], ['play', L], ['front', L]]) for (let i = 0; i < Math.ceil(Math.floor(w) / CH); i++) load(n + k + '_' + i, `keiko/stage${n}/${k}_${i}.webp`);
@@ -1104,7 +1133,7 @@ function setKey(k, v){ if (v && !key[k]) pressed[k] = true; key[k] = v; }
 const KM = {ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowDown: 'down', KeyS: 'down', KeyZ: 'a', Space: 'a', ArrowUp: 'a', KeyW: 'a', Enter: 'a', KeyX: 'b', KeyC: 'b', KeyJ: 'b', KeyP: 'pause', Escape: 'pause'};
 addEventListener('keydown', e => { const k = KM[e.code]; if (k){ e.preventDefault(); if (!e.repeat){ setKey(k, true); if (k === 'b') pressed.skip = true; } Sound.unlock(); } });
 addEventListener('keyup', e => { const k = KM[e.code]; if (k) setKey(k, false); });
-addEventListener('blur', () => { for (const k in key) key[k] = false; if (scene === 'play') pause(); });
+addEventListener('blur', () => { for (const k in key) key[k] = false; if (scene === 'fog') beginPlay(); if (scene === 'play') pause(); });
 const onSkip = e => { const [x, y] = onCv(e); return x > W - 130 && x < W && y > 0 && y < 50; };   // 会話の「スキップ」を押したか
 const tap = e => { if (scene === 'talk' && onSkip(e)) pressed.skip = true; else pressed.tap = true; [tapX, tapY] = onCv(e); };
 let tapX = 0, tapY = 0;
@@ -1117,7 +1146,7 @@ let tapX = 0, tapY = 0;
   z.addEventListener('pointerup', end); z.addEventListener('pointercancel', end);
   cv.addEventListener('pointerdown', e => { e.preventDefault(); Sound.unlock(); tap(e); });
   document.getElementById('pz').onclick = e => { e.currentTarget.blur(); if (scene === 'play' || scene === 'pause') pressed.pause = true; };
-  document.getElementById('yoko').onclick = e => { e.currentTarget.blur(); yoko = !yoko; if (scene === 'play') pause(); fit(); };   // 持ちかえる間にやられないよう、止める
+  document.getElementById('yoko').onclick = e => { e.currentTarget.blur(); yoko = !yoko; if (scene === 'fog') beginPlay(); if (scene === 'play') pause(); fit(); };   // 持ちかえる間にやられないよう、止める
   for (const ev of ['gesturestart', 'dblclick', 'contextmenu']) document.addEventListener(ev, e => e.preventDefault(), {passive: false});
 })();
 
@@ -1127,7 +1156,7 @@ const ACC = .67, ACC_AIR = .43, VMAX = 4.0, JUMP = -12, CUT = -3.8, GRAV = .58, 
 let AL, AR, SOLID, PLANK, VENTS, MOVERS;   // AL〜AR がボスの間
 function setStage(n){
   if (n !== 3 && IM['3moon']){ for (const k in IM) if (k.startsWith('gasha')){ IM[k].onload = null; delete IM[k]; } delete IM['3moon']; need = Math.max(0, Object.values(IM).filter(i => !i.complete).length); }   // がしゃどくろの絵は大きいので、ほかの巻を選んだら手放す
-  ST = n; LV = LEVELS[n]; LEN = LV.len * U; AL = px(LV.arena); AR = LEN - 6; loadStage(n);
+  ST = n; LV = LEVELS[n]; LEN = LV.len * U; AL = px(LV.arena); AR = LEN - 6; loadStage(n); Sound.use(STAGES[n].bgm, STAGES[n].boss);
   SOLID = [...LV.ground.map(([a, b, z]) => ({x: px(a), y: gy(z), w: px(b - a), h: 400})), ...LV.boxes.map(([a, b, h]) => ({x: px(a) + 6, y: gy(h * .62), w: px(b - a) - 12, h: px(h * .62)})), ...(LV.crates || []).map(([a, b, h]) => ({x: px(a), y: gy(h), w: px(b - a), h: px(h)}))];
   PLANK = LV.planks.map(([a, b, z]) => ({x: px(a), y: gy(z), w: px(b - a)}));
   VENTS = (LV.vents || []).map(([a, z, p]) => ({x: px(a), y: gy(z), p}));
@@ -1287,6 +1316,33 @@ function choose(){   // 決定したら true。画面の文字をタップした
   return pressed.a || pressed.b;
 }
 function drawChoice(a, b){ [a, b].forEach((t, i) => txt((sel2 === i ? '▶ ' : '') + t, W / 2 + (i ? 84 : -84), 230, 17, sel2 === i ? '#ffd36a' : '#a09884')); }
+/* ---------- 霧：巻のはじめ。会話のあいだは霧の中、話し終えると中央から晴れて始まる ---------- */
+// a：霧のかかり具合（0〜1）。t：晴れ始めてからのコマ数（-1 は、まだ晴れない）。FOG_GO までは動けない（ボタンで飛ばせる）
+const FOG_GO = 78, FOG_END = 130, FS = 4;
+let fog = null, fogC = null, fogN = null;
+const fogNoise = () => {   // 雲のようなむら（256×256。上下左右がつながる）
+  const N = 256, o = new Float32Array(N * N); let lo = 9, hi = -9;
+  for (const [g, w] of [[4, 1], [8, .55], [16, .3], [32, .16]]){ const v = Array.from({length: g * g}, Math.random), q = N / g, e = t => t * t * (3 - 2 * t);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){ const i = x / q | 0, j = y / q | 0, u = e(x / q - i), z = e(y / q - j), i2 = (i + 1) % g, j2 = (j + 1) % g;
+      o[y * N + x] += w * ((v[j * g + i] * (1 - u) + v[j * g + i2] * u) * (1 - z) + (v[j2 * g + i] * (1 - u) + v[j2 * g + i2] * u) * z); } }
+  for (const a of o){ if (a < lo) lo = a; if (a > hi) hi = a; } return o.map(a => (a - lo) / (hi - lo)); };
+const beginPlay = () => { scene = 'play'; bringFuda(); if (B) Sound.seek(0); };   // 番外は、曲を60秒の残り時間に合わせる（霧を飛ばしたときも）
+function updateFog(){ fog.a = Math.min(1, fog.a + 1 / 24); if (fog.t >= 0 && ++fog.t > FOG_END) fog = null; }
+function drawFog(){
+  const w = Math.ceil(W / FS), h = H / FS; fogN = fogN || fogNoise();
+  if (!fogC || fogC.width !== w){ fogC = document.createElement('canvas'); fogC.width = w; fogC.height = h; fogC.g = fogC.getContext('2d'); fogC.d = fogC.g.createImageData(w, h); }
+  const D = fogC.d.data, k = Math.max(0, fog.t) / FOG_END, R = fog.t < 0 ? -2 : -.35 + k * 2.1, z = 1 / (1 + k * 1.1), cx = w / 2, cy = h * .5, f = frame * .09;   // 霧のむらも、外へ押し広げられるように動く
+  for (let y = 0, p = 0; y < h; y++) for (let x = 0; x < w; x++, p += 4){
+    const dx = x - cx, dy = y - cy, X = dx * z + 512, Y = dy * z * 1.5 + 512;
+    const n = fogN[(Y & 255) << 8 | (X + f & 255)] * .62 + fogN[(Y * 1.9 + 90 & 255) << 8 | (X * 1.9 - f * 1.7 + 4096 & 255)] * .38;
+    let a = (Math.hypot(dx / cx, dy / cy * .8) - R) * 1.7 + (n - .5) * 1.5; a = a < 0 ? 0 : a > 1 ? 1 : a; a = a * a * (3 - 2 * a);
+    const l = n * 74; D[p] = 112 + l; D[p + 1] = 116 + l; D[p + 2] = 148 + l * .9; D[p + 3] = 255 * fog.a * a * (.8 + n * .2); }
+  fogC.g.putImageData(fogC.d, 0, 0); ctx.imageSmoothingEnabled = true; ctx.drawImage(fogC, 0, 0, w * FS, H); ctx.imageSmoothingEnabled = false;
+}
+function drawFogTitle(){   // 晴れていくあいだ、巻の名前を出す
+  const t = fog.t, a = Math.min(1, (t - 4) / 16, (112 - t) / 24); if (t < 0 || a <= 0) return;
+  ctx.globalAlpha = a; txt(STAGES[ST].kan, W / 2, 118, 22, '#ffd36a'); txt(STAGES[ST].name, W / 2, 160, 38, '#f6e8c4'); ctx.globalAlpha = 1;
+}
 const THANKS = {
   quit:  ['遊んでくれてありがとう！', 'また来てね！'],
   clear: ['おめでとう！', '今日はきっと', '良いことがあるよ！', 'スマイルスマイル！'],
@@ -1300,7 +1356,7 @@ function drawThanks(){
   const fy = 306 + (clr ? Math.round(Math.sin(frame / 10) * 3) : ((frame >> 5) % 2) * 2), c = clr ? (frame >> 3) % 6 : 0; ctx.drawImage(clr ? IM.f_run : IM.f_dir, c * 160, 0, 160, 160, W / 2 - 40, fy - 80, 80, 80);
   if (t0 > 60 && (frame >> 5) % 2 === 0) txt(isTouch ? 'タップでタイトルへ' : 'Zキーでタイトルへ', W / 2, 336, 14);
 }
-function toTitle(){ if (B) giveBonusFuda(); Sound.stop(); reset(); scene = 'title'; t0 = 0; }
+function toTitle(){ if (B) giveBonusFuda(); Sound.stop(); reset(); fog = null; scene = 'title'; t0 = 0; }
 function pause(){ sel2 = 0; scene = 'pause'; resumeBgm = Sound.hold(); }
 function hurt(fx){ if (P.inv > 0) return; P.hp--; P.inv = 96; P.vy = -6.2; P.vx = P.x + 11 < fx ? -3.8 : 3.8; P.ch = 0; shake = 7; Sound.hurt(); if (P.hp <= 0){ scene = 'over'; t0 = sel2 = 0; Sound.stop(); } }
 function move(o){
@@ -1319,11 +1375,13 @@ function update(){
   for (const t of texts){ t.y -= .5; t.t--; } texts = texts.filter(t => t.t > 0);
   const go = pressed.a || pressed.b || pressed.tap;
   if (scene === 'title'){ updateTitle(); return; }
+  if (fog && scene !== 'pause') updateFog();
   if (scene === 'talk'){ updateTalk(); return; }
+  if (scene === 'fog'){ if (!fog || fog.t >= FOG_GO || go) beginPlay(); return; }
   if (scene === 'pause'){ if (pressed.pause) sel2 = 0; if (pressed.pause || choose()){ if (sel2) toTitle(); else { scene = 'play'; if (resumeBgm) Sound.resume(); } } return; }
   if (scene === 'goal'){ t0++; if (t0 > 50 && go) toThanks('clear'); return; }
   if (scene === 'thanks'){ t0++; if (t0 > 60 && go) toTitle(); return; }
-  if (scene === 'over'){ t0++; if (t0 > 50 && choose()){ if (sel2) toThanks('quit'); else { reset(check); if (check < 0) bringFuda(); scene = 'play'; Sound.bgm(STAGES[ST].bgm); } } return; }
+  if (scene === 'over'){ t0++; if (t0 > 50 && choose()){ if (sel2) toThanks('quit'); else { reset(check); if (check < 0) bringFuda(); scene = 'play'; Sound.bgm(STAGES[ST].bgm, !!B); } } return; }   // 番外のやり直しは霧がないので、曲の前打ちを飛ばす
   if (pressed.pause){ pause(); return; }
   timer++; runMovers(); if (P.on){ P.x += P.on.vx; P.y += P.on.vy; }
   const crouch = P.crouch = key.down && P.ground && P.inv <= 60, ac = P.ground ? ACC : ACC_AIR;
@@ -1367,7 +1425,7 @@ function update(){
   LV.lanterns.forEach(([a, z], n) => { if (n > check && Math.abs(px(a) - P.x - 11) < 22){ check = n; Sound.puff(); burst(px(a), gy(z + (LV.lampH || 1.15)), 14, ['#ffd36a', '#ff9a3a'], 1.8); } });
   for (const t of teas) if (P.hp < 3 && hit(P, {x: t.x - 12, y: t.y - 18, w: 24, h: 18})){ t.dead = true; P.hp++; Sound.heal(); burst(t.x, t.y - 12, 16, ['#fff', '#d8f0c0']); } teas = teas.filter(t => !t.dead);
   if (!boss && !bossSeen && P.x > GL() + 60 && P.ground){ bossSeen = true; enemies = []; gone = []; logs = []; boss = ST === 2 ? newGen() : {x: AR - 156, y: gy(0) - 105, s: 1.5, face: -1, hp: 10, max: 10, act: 'idle', t: 0, idle: 1200, first: true, swings: 0, flash: 0, chip: 0, dead: 0}; shots = [];
-    const go = () => { scene = 'play'; boss.t = 0; Sound.bgm('boss'); };   // 会話は、やり直しのときはくり返さない
+    const go = () => { scene = 'play'; boss.t = 0; Sound.bgm(STAGES[ST].boss || 'boss'); };   // 会話は、やり直しのときはくり返さない
     if (bossTalked) go(); else { bossTalked = true; Sound.stop(); startTalk(TK().boss, go); } }
   if (boss && scene === 'play') boss.gen ? updateGen() : updateBoss();
   shots = shots.filter(s => !s.dead); enemies = enemies.filter(e => !e.dead); items = items.filter(i => !i.dead);
@@ -1428,7 +1486,7 @@ function updateTitle(){
   if (pressed.tap) for (const n of [1, 2, 3]) if (Math.abs(tapX - cardX(n)) < CARDW() / 2 + 3 && tapY > 160 && tapY < 254){ if (n !== ST){ to = n; lockT = 24; go = false; } else { go = true; } }
   if (to !== ST && !isOpen(to)){ lockMsg = 90; lockN = to; Sound.clang(); return; }
   if (to !== ST){ lockMsg = 0; setStage(to); reset(); Sound.item(); return; }
-  if (go && need <= 0){ reset(); startTalk(TK().intro, () => { scene = 'play'; bringFuda(); Sound.bgm(STAGES[ST].bgm); }); }
+  if (go && need <= 0){ reset(); fog = {a: 0, t: -1}; startTalk(TK().intro, () => { scene = 'fog'; fog.t = 0; Sound.bgm(STAGES[ST].bgm); }); }
 }
 function drawCards(){
   const w = CARDW();
@@ -1788,11 +1846,13 @@ function draw(){
       const x = rk(a * U - c * 1.35), over = P && P.x - c > x - 10 && P.x - c < x + 240; NEARA[n] = (NEARA[n] ?? 1) + ((over ? .28 : 1) - (NEARA[n] ?? 1)) * .15;
       ctx.globalAlpha = NEARA[n]; bg(ST + 'near', x, 14); ctx.globalAlpha = 1; });
   }
+  if (fog && need <= 0) drawFog();
   if (scene === 'title'){ ctx.fillStyle = 'rgba(8,6,20,.45)'; ctx.fillRect(0, 0, W, H); txt('神宿りの傀儡 外伝', W / 2, 48, 15, '#c9a35a'); txt('福丸の術稽古', W / 2, 92, 46, '#ffd36a'); txt('©竜田揚げ', W - 12, 346, 11, '#a09884', 'right'); txt('〜 帝都の妖退治 〜', W / 2, 134, 15); drawCards(); if (lockMsg > 0) txt(STAGES[lockN - 1].kan + 'を クリアすると 遊べるよ', W / 2, 284, 15, '#e88a7a'); else if ((frame >> 5) % 2) txt(need > 0 ? '読み込み中…' : isTouch ? '巻をタップして はじめる' : '←→で えらんで、Zキーで はじめる', W / 2, 284, 15); return; }
   if (scene === 'thanks'){ if (need <= 0) drawThanks(); return; }
   for (let i = 0; i < 3; i++) ctx.drawImage(IM.hp, i < P.hp ? 0 : 48, 0, 48, 48, 14 + i * 28, 12, 24, 24);
   ctx.drawImage(IM.fuda, 106, 12, 16, 24); txt('× ' + (B ? B.fuda : fuda), 128, 25, 15, '#f6e8c4', 'left'); if (B && scene !== 'talk') drawBonusHUD();
   if (boss && !boss.dead && scene !== 'talk'){ const w = Math.min(300, W - 60), x = (W - w) / 2; ctx.fillStyle = '#1a1020'; ctx.fillRect(x - 2, 336, w + 4, 11); ctx.fillStyle = '#4a2030'; ctx.fillRect(x, 338, w, 7); ctx.fillStyle = boss.big ? '#e8552e' : '#d8903a'; ctx.fillRect(x, 338, w * boss.hp / boss.max, 7); }
+  if (fog) drawFogTitle();
   if (scene === 'talk') drawTalk();
   if (scene === 'pause'){ ctx.fillStyle = 'rgba(8,6,20,.6)'; ctx.fillRect(0, 0, W, H); txt('一時停止中', W / 2, 160, 28, '#ffd36a'); drawChoice('つづける', 'タイトルにもどる'); }
   if (scene === 'over'){ ctx.fillStyle = 'rgba(8,6,20,.6)'; ctx.fillRect(0, 0, W, H); txt('やられてしもうた……', W / 2, 146, 28, '#e88a7a'); txt(check >= 0 ? STAGES[ST].lamp + 'の前から やり直す' : 'はじめから やり直す', W / 2, 188, 14); if (t0 > 50) drawChoice('もう一度', 'やめる'); }
