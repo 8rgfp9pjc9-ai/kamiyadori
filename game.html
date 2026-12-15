@@ -1038,12 +1038,16 @@ const Sound = (() => {
       nextT += S.tempo; step++;
     }
   }
-  // ファイルの曲：file() で登録した曲だけ、音符のかわりに鳴らす（登録がなければ今までどおり）。読み込み中・失敗のときは音符で鳴らす
+  // ファイルの曲：file() で登録した曲だけ、音符のかわりに鳴らす（登録がなければ今までどおり）。読み込み中は鳴らさずに待ち、用意できたらすぐ鳴らす。何度読み直してもだめなときだけ、音符で鳴らす
   const FILES = {};
   let cur = null, pos = 0;        // 鳴っているファイルの曲 {f, s, g, at, from} ／ 一時停止した位置（秒）
+  let want = null;                // 用意ができるのを待っている曲 {f, from, at}
+  const startWant = () => { const {f, from, at} = want; want = null; clearInterval(bgmTimer); playFile(f, f.sync ? (from + ac.currentTime - at) % f.len : from); };   // sync：待った分だけ先から鳴らす（残り時間に合わせる曲）
+  const ready = f => { if (!want || want.f !== f || !bgmOn) return;
+    if (f.buf) startWant(); else if ((f.miss = (f.miss || 0) + 1) < 4) setTimeout(() => prep(f), 700 * f.miss); else if (f.miss === 4) notes(); };
   const load = f => { if (!f.data) f.data = fetch(f.url, {cache: 'no-cache'}).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(() => { f.data = null; return null; }); return f.data; };
   function prep(f){ if (!ac || f.buf || f.busy) return; f.busy = true;
-    load(f).then(d => d && new Promise((ok, ng) => ac.decodeAudioData(d.slice(0), ok, ng))).then(b => { if (b && f.on) f.buf = b; }).catch(() => { f.data = null; }).then(() => { f.busy = false; }); }
+    load(f).then(d => d && new Promise((ok, ng) => ac.decodeAudioData(d.slice(0), ok, ng))).then(b => { if (b && f.on) f.buf = b; }).catch(() => { f.data = null; }).then(() => { f.busy = false; ready(f); }); }
   function playFile(f, from){
     const s = ac.createBufferSource(), g = ac.createGain(), at = ac.currentTime + .05;
     s.buffer = f.buf; s.loop = true; s.loopStart = f.start; s.loopEnd = f.start + f.len; g.gain.value = f.vol;
@@ -1076,13 +1080,14 @@ const Sound = (() => {
     thud(){ noise(.25, .18, 150); tone(70, .25, 'sine', .25, .6); },
     talk(){ tone(660 + Math.random() * 120, .025, 'square', .025); },
     clear(){ [523,659,784,1047,784,1047].forEach((f,i) => tone(f, .16, 'square', .07, 1, ac ? ac.currentTime + i * .12 : 0)); },
-    bgm(name, skip){ if (!ac) return; halt(); const f = FILES[name]; song = f && f.alt || name; step = 0; held = null; bgmOn = true; if (f && f.buf) playFile(f, skip ? 0 : -(f.intro || 0)); else { if (f){ f.on = true; prep(f); } notes(); } },
-    stop(){ halt(); held = null; },
+    bgm(name, skip){ if (!ac) return; halt(); const f = FILES[name]; song = f && f.alt || name; step = 0; held = null; bgmOn = true; want = null; const from = f && !skip ? -(f.intro || 0) : 0;
+      if (!f) notes(); else if (f.buf) playFile(f, from); else { want = {f, from, at: ac.currentTime}; f.on = true; f.miss = 0; prep(f); } },
+    stop(){ halt(); held = want = null; },
     // ファイルの曲を、くり返しの頭から sec 秒の所に合わせる。ほぼ合っているときは何もしない（音が切れないように）
-    seek(sec){ if (!cur) return; const p = cur.from + Math.max(0, ac.currentTime - cur.at); if (Math.abs(p - sec) > .12){ const f = cur.f; stopFile(); playFile(f, sec); } },
+    seek(sec){ if (want){ want.from = sec; want.at = ac.currentTime; } if (!cur) return; const p = cur.from + Math.max(0, ac.currentTime - cur.at); if (Math.abs(p - sec) > .12){ const f = cur.f; stopFile(); playFile(f, sec); } },
     // 一時停止：曲の位置を覚えたまま止めて、続きから鳴らす
-    hold(){ if (!bgmOn) return false; held = cur && cur.f; halt(); return true; },
-    resume(){ if (!ac || bgmOn) return; bgmOn = true; if (held) playFile(held, pos); else notes(); held = null; },
+    hold(){ if (!bgmOn) return false; held = cur && cur.f; if (want) want.from += ac.currentTime - want.at; halt(); return true; },
+    resume(){ if (!ac || bgmOn) return; bgmOn = true; if (held) playFile(held, pos); else if (want){ const f = want.f; want.at = ac.currentTime; if (f.buf) startWant(); else { f.miss = 0; prep(f); } } else notes(); held = null; },
     toggle(){ this.unlock(); muted = !muted; if (master) master.gain.value = muted ? 0 : .5; try { localStorage.setItem('fukumaru_mute', muted ? '1' : '0'); } catch(e){} return muted; },
     get muted(){ return muted; }
   };
@@ -1095,7 +1100,7 @@ Sound.file('boss1', 'keiko/bgm/boss1.m4a?v=e22a77b9', {start: 1, len: 69.397596,
 Sound.file('factory', 'keiko/bgm/stage2.m4a?v=e22a77b9', {start: 10.909070, len: 94.545465, intro: 10.909070, vol: .25});
 Sound.file('boss2', 'keiko/bgm/boss2.m4a?v=e22a77b9', {start: 1, len: 88.888889, vol: .25, alt: 'boss'});
 // 番外「ほたるこい」：1周ちょうど60秒で、残り時間に合わせて盛り上がる。intro は、霧が晴れるあいだの前打ち
-Sound.file('gasha', 'keiko/bgm/gasha.m4a?v=e22a77b9', {start: 1.312494, len: 60, intro: 1.312494, vol: .25, alt: 'boss'});
+Sound.file('gasha', 'keiko/bgm/gasha.m4a?v=e22a77b9', {start: 1.312494, len: 60, intro: 1.312494, vol: .25, alt: 'boss', sync: true});
 const muteBtn = document.getElementById('mute'), muteLabel = () => muteBtn.textContent = Sound.muted ? '♪ 音：オフ' : '♪ 音：オン';
 muteLabel(); muteBtn.onclick = e => { Sound.toggle(); muteLabel(); e.currentTarget.blur(); };
 
