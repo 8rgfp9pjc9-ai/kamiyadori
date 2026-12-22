@@ -1870,7 +1870,8 @@ function draw(){
 function glowB(x, y){ ctx.globalCompositeOperation = 'lighter'; soft(x, y, 52, '70,140,255', .45); ctx.globalCompositeOperation = 'source-over'; }
 setStage(1); reset();
 let last = 0, acc = 0;
-function loop(t){ requestAnimationFrame(loop); acc += Math.min(100, t - last); last = t; let n = 0; while (acc >= 1000 / 60 && n < 5){ update(); for (const k in pressed) pressed[k] = false; acc -= 1000 / 60; n++; } draw(); rootCl.toggle('talking', scene === 'talk'); rootCl.toggle('playing', scene === 'play' || scene === 'pause'); }
+let barHide = 0;   // 会話のあと少しのあいだ、横画面の右上のボタンを隠しておく（「スキップ」と同じ所にあるので、スキップした指で「音：オフ」を押してしまうため）
+function loop(t){ requestAnimationFrame(loop); acc += Math.min(100, t - last); last = t; let n = 0; while (acc >= 1000 / 60 && n < 5){ update(); for (const k in pressed) pressed[k] = false; acc -= 1000 / 60; n++; } draw(); if (scene === 'talk') barHide = t + 700; rootCl.toggle('talking', scene === 'talk' || t < barHide); rootCl.toggle('playing', scene === 'play' || scene === 'pause'); }
 requestAnimationFrame(loop);
 </script>
 </body>
