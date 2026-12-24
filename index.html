@@ -259,6 +259,7 @@
   .gallery img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;transition:transform .6s}
   .gallery figure:hover img{transform:scale(1.04)}
   .gallery figcaption{position:absolute;left:0;bottom:0;padding:3px 10px;font-size:12px;letter-spacing:.2em;color:var(--paper);background:rgba(10,10,16,.7);border-top:1px solid var(--line);border-right:1px solid var(--line)}
+  .hogu-video{display:block;object-fit:cover;position:relative;width:100%;aspect-ratio:16/9;margin:16px 0 4px;background:#000;border:1px solid var(--line)}
   @media (max-width:560px){.gallery{grid-template-columns:1fr;gap:6px}}
   .notes-card{display:flex;align-items:center;gap:clamp(14px,3vw,26px);max-width:720px;margin:36px auto 0;padding:22px clamp(18px,4vw,30px);
     text-decoration:none;color:inherit;border:1px solid var(--line);background:linear-gradient(100deg,rgba(184,52,42,.07),transparent 55%);
@@ -503,6 +504,7 @@ nav a.on b,nav a:hover b{color:#ddb76c}
   <script>
   (function(){
     var SITE=[
+      ['2026-12-25','映像','宝具「髑髏宝杖」の動画を公開','#hogu'],
       ['2026-12-15','ゲーム','『福丸の術稽古』の曲をすべて新しくしました','game.html'],
       ['2026-12-14','ノート','創作ノートに「陰陽寮」を追加','notes.html#onmyoryo'],
       ['2026-12-14','ゲーム','ミニゲーム『福丸の術稽古』をリニューアル','game.html'],
@@ -660,6 +662,12 @@ nav a.on b,nav a:hover b{color:#ddb76c}
           <figure><img src="hogu/hama2.jpg?v=2" alt="五芒星が刻まれた、光り輝く破魔の剣の刀身" loading="lazy"><figcaption>刀身</figcaption></figure>
           <figure><img src="hogu/hama3.jpg?v=2" alt="灯真の手で青い焔を噴き上げる破魔の剣" loading="lazy"><figcaption>焔</figcaption></figure>
         </div>
+      </article>
+      <article class="item wide reveal">
+        <span class="mark">杖</span>
+        <span class="ruby">どくろほうじょう</span><h3>髑髏宝杖</h3>
+        <p>御影一族が所有する宝具。「——遷契万極」の詠唱に応えて巨大な髑髏が現れ、その口から奔り出た幾筋もの鎖が、敵を縛り上げる。しかしその宝杖には、実は強大な妖が眠っているという。</p>
+        <video class="hogu-video" controls playsinline preload="none" poster="hogu/dokuro.jpg" aria-label="髑髏宝杖の動画"><source src="hogu/dokuro.mp4" type="video/mp4"></video>
       </article>
       <article class="item wide reveal">
         <span class="mark">弓</span>
