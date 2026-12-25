@@ -419,6 +419,49 @@ nav a.on b,nav a:hover b{color:#ddb76c}
 .news-more[aria-expanded=true]::after{content:" －"}
 @media (max-width:600px){.news-list a{grid-column:1/-1}}
 </style>
+<style>
+/* 最初の画面のボタン（第1話から読む／PVを見る） */
+.hero{display:flex!important;flex-direction:column;align-items:center;justify-content:center;padding:84px 20px 76px}
+.hero .genre{position:static;margin-top:clamp(20px,4vh,40px)}
+.hero-cta{position:relative;display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin-top:clamp(18px,3vh,30px);opacity:0;animation:rise 1.4s 1.4s ease-out forwards}
+.btn.ghost-btn{background:rgba(255,252,244,.8);color:var(--brass)!important;box-shadow:inset 0 0 0 1px var(--brass)}
+.btn.ghost-btn::after{border-color:rgba(122,84,24,.3)}
+.btn.ghost-btn:hover{background:#fffaf0}
+.hero-cta .btn{justify-content:center;min-width:230px}
+@media (max-width:480px){.hero-cta{gap:10px;flex-wrap:nowrap;width:100%;max-width:360px}.hero-cta .btn{min-width:0;padding:16px 0;flex:1.35;font-size:16px;letter-spacing:.12em;white-space:nowrap}.hero-cta .btn.ghost-btn{flex:1}}
+/* 題名は、ボタンまで1画面に収まる大きさに */
+.hero .title{font-size:clamp(34px,min(13vw,calc((100svh - 330px)/6.4)),104px)}
+@media (prefers-reduced-motion:reduce){.hero-cta{opacity:1}}
+/* 読む：はじめての方／続きを読む方 */
+.read-cards{display:grid;gap:16px;max-width:760px;margin:0 auto}
+.read-card{display:flex;flex-direction:column;align-items:center;padding:26px 18px 28px;background:rgba(255,252,244,.62);border:1px solid var(--line)}
+.read-card h3{font-family:"Shippori Mincho B1",serif;font-size:19px;letter-spacing:.2em;color:var(--brass);margin-bottom:8px}
+.read-card p{margin-bottom:20px;flex:1}
+.read-card .ib,.read-card .latest{display:inline-block}
+.read-card .latest{display:block;font-weight:700;color:var(--paper)}
+.read-card .btn{width:100%;max-width:280px;justify-content:center;padding:17px 0;letter-spacing:.2em}
+@media (min-width:700px){.read-cards{grid-template-columns:1fr 1fr;gap:20px}}
+/* スマホのメニュー：「読む」「遊ぶ」と「目次」。目次を押すと全部の項目が開く */
+#menu-btn,#menu{display:none}
+@media (max-width:860px){
+  nav.has-menu{overflow:visible!important;box-shadow:0 2px 0 rgba(0,0,0,.25)!important;justify-content:flex-end!important;gap:24px!important;padding:9px 16px 7px!important}
+  nav.has-menu>a:not(.nav-logo):not(.keep){display:none}
+  nav.has-menu .nav-logo{position:static;transform:none;margin-right:auto}
+  nav.has-menu .nav-logo img{height:40px}
+  nav.has-menu #menu-btn{display:flex;align-items:center;gap:9px;min-height:42px;padding:0 13px;background:none;border:1px solid #a8884f;color:#f4ede0;font-family:"Shippori Mincho B1",serif;font-weight:800;font-size:16px;letter-spacing:.12em;white-space:nowrap;flex:none;cursor:pointer}
+  #menu-btn i{position:relative;width:16px;height:2px;background:#ddb76c;transition:background .2s}
+  #menu-btn i::before,#menu-btn i::after{content:"";position:absolute;left:0;width:16px;height:2px;background:#ddb76c;transition:transform .2s}
+  #menu-btn i::before{transform:translateY(-6px)}#menu-btn i::after{transform:translateY(6px)}
+  #menu-btn[aria-expanded=true] i{background:transparent}
+  #menu-btn[aria-expanded=true] i::before{transform:rotate(45deg)}#menu-btn[aria-expanded=true] i::after{transform:rotate(-45deg)}
+  #menu.open{display:grid;grid-template-columns:1fr 1fr;position:absolute;top:100%;left:0;right:0;background:#15121a;border-bottom:2px solid #a8884f;box-shadow:0 14px 28px rgba(0,0,0,.4);max-height:calc(100svh - 60px);overflow-y:auto}
+  #menu a{flex-direction:row;justify-content:flex-start;align-items:baseline;gap:12px;margin:0!important;padding:17px 20px!important;border-bottom:1px solid rgba(201,163,90,.2)!important}
+  #menu a:nth-child(odd){border-right:1px solid rgba(201,163,90,.2)}
+  #menu a::after{display:none}
+  #menu a b{font-size:18px}
+}
+@media (max-width:360px){nav.has-menu{gap:14px!important}nav.has-menu #menu-btn{padding:0 9px}}
+</style>
 </head>
 <body>
 
@@ -470,8 +513,8 @@ nav a.on b,nav a:hover b{color:#ddb76c}
   <a class="nav-logo" href="#" aria-label="神宿りの傀儡 トップへ"><img src="theme/logo_nav.webp" alt="神宿りの傀儡"></a>
   <a href="#pv"><b>PV</b><small>MOVIE</small></a>
   <a href="#story"><b>物語</b><small>STORY</small></a>
-  <a href="#read"><b>読む</b><small>READ</small></a>
-  <a href="#play"><b>遊ぶ</b><small>GAME</small></a>
+  <a class="keep" href="#read"><b>読む</b><small>READ</small></a>
+  <a class="keep" href="#play"><b>遊ぶ</b><small>GAME</small></a>
   <a href="#chara"><b>人物</b><small>CHARACTER</small></a>
   <a href="#hogu"><b>宝具</b><small>TREASURE</small></a>
   <a href="#ayakashi"><b>妖</b><small>YOKAI</small></a>
@@ -489,6 +532,10 @@ nav a.on b,nav a:hover b{color:#ddb76c}
     <p class="tagline"><ruby>機巧<rt>からくり</rt></ruby>の人形に、<em>神</em>が宿る。</p>
   </div>
   <p class="genre">大正 × 機巧 × 陰陽道</p>
+  <div class="hero-cta">
+    <a class="btn" href="https://kakuyomu.jp/works/2912051606250347865/episodes/2912051606255516754" target="_blank" rel="noopener">第1話から読む</a>
+    <a class="btn ghost-btn" href="#pv">PVを見る</a>
+  </div>
   <div class="scroll"></div>
 </header>
 
@@ -538,6 +585,9 @@ nav a.on b,nav a:hover b{color:#ddb76c}
     more.addEventListener('click',function(){ open=!open; label(); if(!open) sec.scrollIntoView({block:'nearest'}); });
     draw([]);
     fetch('updates/kakuyomu.json',{cache:'no-cache'}).then(function(r){ return r.json(); }).then(function(j){
+      // 「読む」欄の最新話（自動）
+      var e0=j.episodes[0], lt=document.getElementById('read-latest');
+      if(e0&&lt){ var sp=document.createElement('span'); sp.className='latest'; sp.textContent=e0.title; lt.textContent='最新話（'+jst(e0.date).replace(/-/g,'.')+'）'; lt.append(sp); }
       draw(j.episodes.map(function(e){
         var m=/^(第[0-9０-９]+話)[ 　]*(.*)$/.exec(e.title);
         return [jst(e.date),'小説',m?m[1]+(m[2]?'「'+m[2]+'」':'')+'を公開':e.title,WORK];
@@ -588,7 +638,18 @@ nav a.on b,nav a:hover b{color:#ddb76c}
   <section id="read" class="read">
     <div class="head reveal"><span class="en">READ</span><h2>読む</h2></div>
     <p class="reveal">本編はカクヨムにて連載中</p>
-    <a class="btn reveal" href="https://kakuyomu.jp/works/2912051606250347865" target="_blank" rel="noopener">カクヨムで読む</a>
+    <div class="read-cards reveal">
+      <div class="read-card">
+        <h3>はじめての方</h3>
+        <p>第一部は第54話で完結。<span class="ib">まとめて読めます。</span></p>
+        <a class="btn" href="https://kakuyomu.jp/works/2912051606250347865/episodes/2912051606255516754" target="_blank" rel="noopener">第1話から読む</a>
+      </div>
+      <div class="read-card">
+        <h3>続きを読む方</h3>
+        <p id="read-latest">第二部を連載中。</p>
+        <a class="btn ghost-btn" href="https://kakuyomu.jp/works/2912051606250347865" target="_blank" rel="noopener">カクヨムの目次へ</a>
+      </div>
+    </div>
     <div class="sub-links reveal">
       <a href="https://www.youtube.com/channel/UCiVuU90rtSANd5q7rNpxiOw" target="_blank" rel="noopener">YouTube</a>
     </div>
@@ -704,7 +765,7 @@ nav a.on b,nav a:hover b{color:#ddb76c}
   </section>
 
   <!-- 最後まで見た人が、そのまま読みに行けるボタン -->
-  <div class="read-end reveal"><a class="btn" href="https://kakuyomu.jp/works/2912051606250347865" target="_blank" rel="noopener">カクヨムで読む</a></div>
+  <div class="read-end reveal"><a class="btn" href="https://kakuyomu.jp/works/2912051606250347865/episodes/2912051606255516754" target="_blank" rel="noopener">第1話から読む</a></div>
 
 </main>
 
@@ -885,6 +946,17 @@ nav a.on b,nav a:hover b{color:#ddb76c}
     var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting) setOn(e.target.id); }); },{rootMargin:'-45% 0px -50% 0px'});
     Object.keys(map).forEach(function(id){ var el=document.getElementById(id); if(el) io.observe(el); });
   }
+  // スマホの目次：上のメニューをそのまま写して作る（項目を増やすときは <nav> に足すだけでよい）
+  var mb=document.createElement('button'), mn=document.createElement('div');
+  mb.id='menu-btn'; mb.type='button'; mb.innerHTML='<i></i>目次'; mb.setAttribute('aria-controls','menu'); mb.setAttribute('aria-expanded','false');
+  mn.id='menu';
+  [].forEach.call(nav.querySelectorAll('a:not(.nav-logo)'),function(a){ var c=a.cloneNode(true); c.className=''; c._from=a; mn.appendChild(c); });
+  nav.append(mb,mn); nav.classList.add('has-menu');
+  function menu(on){ if(on) [].forEach.call(mn.children,function(c){ c.classList.toggle('on',c._from.classList.contains('on')); }); mn.classList.toggle('open',on); mb.setAttribute('aria-expanded',on); }
+  mb.addEventListener('click',function(){ menu(!mn.classList.contains('open')); });
+  mn.addEventListener('click',function(e){ if(e.target.closest('a')) menu(false); });
+  document.addEventListener('click',function(e){ if(!nav.contains(e.target)) menu(false); });
+  addEventListener('keydown',function(e){ if(e.key==='Escape') menu(false); });
 })();
 </script>
 </body>
