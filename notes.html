@@ -160,9 +160,10 @@ mark.hl{background:linear-gradient(transparent 55%,rgba(255,214,70,.75) 55%);col
 <style>
 /* 項目へ移ったとき、見出しがメニューに隠れないように */
 .entry{scroll-margin-top:36px}
-/* スマホ：3項目になったメニューを1段に収める */
+/* スマホ：4項目のメニューを1段に収める（もどるボタンは「← TOP」だけにする） */
 nav a{white-space:nowrap}
-@media (max-width:600px){nav{padding:9px 12px 7px!important;gap:8px!important}nav .toc{gap:9px!important}nav a b{font-size:14.5px!important;letter-spacing:.04em!important}nav a small{font-size:8px!important;letter-spacing:.04em!important}}
+@media (max-width:600px){nav{padding:9px 12px 7px!important;gap:8px!important}nav .toc{gap:9px!important}nav a b{font-size:14.5px!important;letter-spacing:.04em!important}nav a small{font-size:8px!important;letter-spacing:.04em!important}nav a .w{display:none}nav .toc{gap:12px!important}}
+@media (max-width:360px){nav a b{font-size:13px!important}nav a small{font-size:7px!important;letter-spacing:0!important}nav .toc{gap:8px!important}}
 </style>
 <style>
 /* 作者のひとことの上に、横長の絵（PVの場面など） */
@@ -173,8 +174,8 @@ nav a{white-space:nowrap}
 </head>
 <body>
 <nav>
-  <a href="index.html"><b>← 公式サイト</b><small>TOP</small></a>
-  <span class="toc"><a href="#tsuchigumo"><b>土蜘蛛</b><small>TSUCHIGUMO</small></a><a href="#tsukumogami"><b>付喪神</b><small>TSUKUMOGAMI</small></a><a href="#onmyoryo"><b>陰陽寮</b><small>ONMYORYO</small></a></span>
+  <a href="index.html"><b>←<span class="w"> 公式サイト</span></b><small>TOP</small></a>
+  <span class="toc"><a href="#tsuchigumo"><b>土蜘蛛</b><small>TSUCHIGUMO</small></a><a href="#tsukumogami"><b>付喪神</b><small>TSUKUMOGAMI</small></a><a href="#onmyoryo"><b>陰陽寮</b><small>ONMYORYO</small></a><a href="#jiritsu"><b>自律人形</b><small>AUTOMATA</small></a></span>
 </nav>
 
 <header class="hero">
@@ -301,6 +302,48 @@ nav a{white-space:nowrap}
       </section>
     </div>
     <p class="refs"><b>参考</b>『日本書紀』天武紀／国立国会図書館「日本の暦」／nippon.com「陰陽師・安倍晴明」</p>
+  </article>
+
+  <article class="entry" id="jiritsu">
+    <div class="entry-head"><span class="kanji">傀</span><h2>自律人形</h2><span class="ruby">おーとまた</span></div>
+    <div class="author">
+      <img class="pic" src="notes/head_jiritsu.jpg" width="1280" height="720" alt="人形の頭や手足、真鍮の関節が並ぶ、御影人形工房の作業台" style="object-position:50% 40%">
+      <h3>作者のひとこと</h3>
+      <p>世界観を構築するためのパーツとして<mark class="hl">自律人形(つまりはロボット)を描くなら今かな</mark>、と思って書き始めました。</p>
+      <p>おそらくフィジカルAIは、現実世界で近い将来一般的になるし、そうなってからでは「もしもスマホが大正時代にあったら」みたいな話しか書けなくなると思ったからです。</p>
+      <p>からくり人形は昔から好きで、日本人形のような、見るものに生気を感じさせるほどの製作技術は世界でも稀だと思いますし、なにより当時の人があんな複雑な仕掛けを歯車、ゼンマイ、糸といった<mark class="hl">今よりもずっと制約のある中で作っていた</mark>のですから、脱帽するしかありません。</p>
+      <p class="sign">— 竜田揚げ</p>
+    </div>
+    <div class="diff">
+      <h3>ここが違う</h3>
+      <ul>
+        <li>史実のオートマタは、ぜんまいで動く。この物語の自律人形は、蒸気機関と「式神札」で動く。</li>
+        <li>史実では、人を驚かせ、楽しませるためのものだった。この物語では、荷物を運び、掃除や給仕をする、帝都の働き手になっている。</li>
+        <li>「自らの意志で動くもの」という名でも、史実のオートマタに意志はない。この物語には、人形に本物の魂を宿す人形師がいる。</li>
+      </ul>
+    </div>
+    <div class="compare">
+      <section class="col lore">
+        <h3>史実では</h3>
+        <p>「オートマタ」は、西洋で作られた機械仕掛けの人形のこと。<em>「自らの意志で動くもの」</em>という意味のギリシャ語がもとになっています。</p>
+        <p>18世紀から19世紀のヨーロッパでは、王侯貴族を驚かせる贅沢品でした。けれど19世紀の終わりごろ、蓄音機や電気が広まると、人々の驚きは薄れ、時代遅れのものになっていきます。</p>
+        <p>日本の「からくり人形」には、もっと古い話があります。<em>日本最古の記録とされるのは、『今昔物語集』に語られる、平安時代のはじめの人形です。</em></p>
+        <p>ある日照りの年、桓武天皇の皇子・高陽親王（かやのみこ）が、干上がった田んぼに童の人形を立てました。背丈は四尺ほど（約120センチ）。両手に持った器を水で満たすと、人形はその水を自分の顔にざぶりとかけます。</p>
+        <p>これが都じゅうの評判になり、人々は面白がって、次々に水を汲んできました。おかげで田には水が満ち、枯れずに済んだといいます。</p>
+      </section>
+      <section class="col story">
+        <svg class="ghost seimei" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.2"><path d="M44.1 12.5 L45.6 3.2 L54.4 3.2 L55.9 12.5 L63.6 14.5 L69.6 7.3 L77.2 11.7 L73.9 20.5 L79.5 26.1 L88.3 22.8 L92.7 30.4 L85.5 36.4 L87.5 44.1 L96.8 45.6 L96.8 54.4 L87.5 55.9 L85.5 63.6 L92.7 69.6 L88.3 77.2 L79.5 73.9 L73.9 79.5 L77.2 88.3 L69.6 92.7 L63.6 85.5 L55.9 87.5 L54.4 96.8 L45.6 96.8 L44.1 87.5 L36.4 85.5 L30.4 92.7 L22.8 88.3 L26.1 79.5 L20.5 73.9 L11.7 77.2 L7.3 69.6 L14.5 63.6 L12.5 55.9 L3.2 54.4 L3.2 45.6 L12.5 44.1 L14.5 36.4 L7.3 30.4 L11.7 22.8 L20.5 26.1 L26.1 20.5 L22.8 11.7 L30.4 7.3 L36.4 14.5 Z"/><circle cx="50" cy="50" r="28"/><circle cx="50" cy="50" r="9"/><path d="M50.0 41.0 L50.0 22.0"/><path d="M57.8 45.5 L74.2 36.0"/><path d="M57.8 54.5 L74.2 64.0"/><path d="M50.0 59.0 L50.0 78.0"/><path d="M42.2 54.5 L25.8 64.0"/><path d="M42.2 45.5 L25.8 36.0"/></g></svg>
+        <h3>この物語では</h3>
+        <ul>
+          <li>蒸気機関を動力にする、機械仕掛けの人形。国産と舶来が入り混じり、帝都では当たり前のように動いている。煙草を売り、給仕をし、辻でからくり芝居を演じる。</li>
+          <li>蒸気だけでは動かない。僧侶や陰陽師が誂えた<em>「式神札」</em>を体に納めると、札に書かれた命令をこなす。</li>
+          <li>決められた言葉のほかは話せず、動きは直線的。舶来のオートマタは精巧だが、その顔は決して笑わない。</li>
+          <li>灯真の人形は、真鍮と白木と細い鋼で骨を組み、特製の糸を筋の代わりにする。</li>
+          <li>灯真は、人形に付喪神の魂を宿すことができる。椿の動きには、ほかの自律人形にはない<em>「揺らぎ」</em>がある。</li>
+        </ul>
+      </section>
+    </div>
+    <p class="refs"><b>参考</b>『今昔物語集』巻第二十四第二話「高陽親王造人形立田中語」</p>
   </article>
 
   <p class="back"><a href="index.html#ayakashi">妖と神の紹介にもどる</a></p>
