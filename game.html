@@ -1125,7 +1125,10 @@ load('oni', 'keiko/onibi.png');   // 1コマ64×80、4コマ
 load('doro', 'keiko/doro.png');   // 1コマ128×128、左向き4コマ
 load('f_run', 'keiko/fuku_run.png'); load('f_act', 'keiko/fuku_act.png'); load('f_jump', 'keiko/fuku_jump.png'); load('f_dir', 'keiko/fuku_dir.png');   // 1コマ160×160
 const bg = (k, x, y) => ctx.drawImage(IM[k], x, y, IM[k].width / K, IM[k].height / K);
-const strip = (k, off) => { k = ST + k; for (let i = Math.max(0, Math.floor(off / CH)); IM[k + '_' + i] && i * CH < off + W; i++) bg(k + '_' + i, i * CH - off, 0); };   // 見えている分だけ描く
+// 背景は、次に出てくる1枚だけを少し手前で展開しておき、通り過ぎたら手放す（初めて出る瞬間に展開すると引っかかるため。全部を先に展開すると、1つの巻で約200MBになりスマホに重い。Image.decode() や、絵からじかに createImageBitmap では、その場で展開されて効かなかった。ファイルから作ると裏で済む）
+const BMP = {}, drop = k => { const o = BMP[k]; delete BMP[k]; if (o && o.b) o.b.close(); };
+const ready = k => { if (!IM[k] || BMP[k] || !window.createImageBitmap) return; const o = BMP[k] = {}; fetch(IM[k].src).then(r => r.blob()).then(createImageBitmap).then(b => { if (BMP[k] === o) o.b = b; else b.close(); }).catch(() => {}); };
+const strip = (k, off) => { k = ST + k + '_'; const a = Math.max(0, Math.floor(off / CH)); let i = a; for (; IM[k + i] && i * CH < off + W; i++){ const m = BMP[k + i] && BMP[k + i].b || IM[k + i]; ctx.drawImage(m, i * CH - off, 0, m.width / K, m.height / K); } if (i * CH < off + W + 480) ready(k + i); for (let n = 0; IM[k + n]; n++) if (BMP[k + n] && (n < a - 1 || n > i)) drop(k + n); };   // 見えている分だけ描く
 const WH = {}, whiteOf = k => WH[k] || (WH[k] = white(IM[k]));   // 当たったときの白い姿
 const rk = v => Math.round(v * K) / K;
 const white = c => { const t = document.createElement('canvas'); t.width = c.width; t.height = c.height; const g = t.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, t.width, t.height); return t; };
@@ -1162,6 +1165,7 @@ let tapX = 0, tapY = 0;
 const ACC = .67, ACC_AIR = .43, VMAX = 4.0, JUMP = -12, CUT = -3.8, GRAV = .58, FALL = 12, BIG = 5, FULL = 120;
 let AL, AR, SOLID, PLANK, VENTS, MOVERS;   // AL〜AR がボスの間
 function setStage(n){
+  for (const k in BMP) drop(k);
   if (n !== 3 && IM['3moon']){ for (const k in IM) if (k.startsWith('gasha')){ IM[k].onload = null; delete IM[k]; } delete IM['3moon']; need = Math.max(0, Object.values(IM).filter(i => !i.complete).length); }   // がしゃどくろの絵は大きいので、ほかの巻を選んだら手放す
   ST = n; LV = LEVELS[n]; LEN = LV.len * U; AL = px(LV.arena); AR = LEN - 6; loadStage(n); Sound.use(STAGES[n].bgm, STAGES[n].boss);
   SOLID = [...LV.ground.map(([a, b, z]) => ({x: px(a), y: gy(z), w: px(b - a), h: 400})), ...LV.boxes.map(([a, b, h]) => ({x: px(a) + 6, y: gy(h * .62), w: px(b - a) - 12, h: px(h * .62)})), ...(LV.crates || []).map(([a, b, h]) => ({x: px(a), y: gy(h), w: px(b - a), h: px(h)}))];
@@ -1871,7 +1875,9 @@ function glowB(x, y){ ctx.globalCompositeOperation = 'lighter'; soft(x, y, 52, '
 setStage(1); reset();
 let last = 0, acc = 0;
 let barHide = 0;   // 会話のあと少しのあいだ、横画面の右上のボタンを隠しておく（「スキップ」と同じ所にあるので、スキップした指で「音：オフ」を押してしまうため）
-function loop(t){ requestAnimationFrame(loop); acc += Math.min(100, t - last); last = t; let n = 0; while (acc >= 1000 / 60 && n < 5){ update(); for (const k in pressed) pressed[k] = false; acc -= 1000 / 60; n++; } draw(); if (scene === 'talk') barHide = t + 700; rootCl.toggle('talking', scene === 'talk' || t < barHide); rootCl.toggle('playing', scene === 'play' || scene === 'pause'); }
+// 画面の更新の間隔は、機種の時計のずれで 16〜17 ミリ秒に揺れる。そのまま足すと「0コマ進む・2コマ進む」がまじってカクつくので、60回/秒・120回/秒ちょうどにそろえる。そろえて生じたずれは、1コマ分たまったら戻す（曲とずれないように。75・144回/秒の画面はそろえない）
+let off = 0; const even = d => { let r = d; for (const [u, e] of [[1000 / 60, 2.5], [1000 / 120, 1.2]]){ const n = Math.round(d / u); if (n && Math.abs(d - n * u) < e){ r = n * u; break; } } off += d - r; if (Math.abs(off) > 1000 / 60){ r += off; off = 0; } return r; };
+function loop(t){ requestAnimationFrame(loop); acc += even(Math.min(100, t - last)); last = t; let n = 0; while (acc >= 16.6 && n < 5){ update(); for (const k in pressed) pressed[k] = false; acc -= 1000 / 60; n++; } if (n) draw(); if (scene === 'talk') barHide = t + 700; rootCl.toggle('talking', scene === 'talk' || t < barHide); rootCl.toggle('playing', scene === 'play' || scene === 'pause'); }
 requestAnimationFrame(loop);
 </script>
 </body>
