@@ -171,6 +171,17 @@ nav a{white-space:nowrap}
 .author .pic{display:block;height:auto;width:calc(100% + 44px);max-width:none;margin:0 -22px 20px;aspect-ratio:21/9;object-fit:cover;background:#15121a}
 @media (max-width:600px){.author .pic{aspect-ratio:16/9;margin-bottom:16px}}
 </style>
+<style>
+/* 動く絵：視点で奥行きが変わる（notes/oku.js） */
+body{overflow-x:clip}
+.author:has(.oku){overflow:visible;padding-top:22px!important}
+.oku{position:relative;aspect-ratio:16/9;margin:0 0 30px;perspective:1400px;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.oku img{display:block;width:100%;height:100%;object-fit:cover;border:3px solid #a9803f}
+.oku.on img{visibility:hidden}
+.oku .ita{position:absolute;inset:0;box-shadow:0 20px 40px -12px rgba(40,24,8,.55)}
+.oku canvas{position:absolute;pointer-events:none}
+@media (max-width:600px){.author:has(.oku){padding-top:16px!important}.oku{margin:0 -8px 24px}}
+</style>
 </head>
 <body>
 <nav>
@@ -229,7 +240,7 @@ nav a{white-space:nowrap}
   <article class="entry" id="tsukumogami">
     <div class="entry-head"><span class="kanji">簪</span><h2>付喪神</h2><span class="ruby">つくもがみ</span></div>
     <div class="author">
-      <img class="pic" src="notes/head_tsubaki.jpg" width="1280" height="720" alt="夜の人形工房にいる椿" style="object-position:50% 20%">
+      <div class="oku"><img src="notes/head_tsubaki.jpg" width="1280" height="720" alt="夜の人形工房にいる椿"></div>
       <h3>作者のひとこと</h3>
       <p>最初に、陰陽師と自律人形が出てくることを決めました。その自律人形が物語にどう関わるかを考えたとき、「心が芽生える」だとSF寄りになってしまう。そこで<mark class="hl">「心が宿る」→「神が宿る」→「付喪神が宿る」</mark>と変化していきました。</p>
       <p>簪は、古くは女性の覚悟や愛の誓いを象徴するものでした。灯真の傍にいる椿も、そんな芯のある女性として書けたら良いなと思っています。</p>
@@ -349,5 +360,6 @@ nav a{white-space:nowrap}
 </main>
 
 <footer>© 竜田揚げ ／ 神宿りの傀儡</footer>
+<script src="notes/oku.js"></script>
 </body>
 </html>
